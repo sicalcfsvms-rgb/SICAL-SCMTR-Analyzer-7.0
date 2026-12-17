@@ -1,118 +1,430 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SICAL SCMTR Message Type Analysis Module v1.1</title>
+<title>SICAL CFS SCMTR ANALYZER</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-:root{--pri:#1e293b;--acc:#2563eb;--bg:#f8fafc;--card:#fff;--bd:#e2e8f0;--tx:#0f172a;--mu:#64748b;--ok:#15803d;--pa:#7c3aed;--pv:#2563eb;--rj:#dc2626;--ot:#64748b}
+:root{
+  --pri:#0f172a;--acc:#2563eb;--acc-hover:#1d4ed8;--bg:#f1f5f9;
+  --bg-grad:radial-gradient(circle at top right,#e0e7ff 0%,#f1f5f9 45%);
+  --card:#fff;--card-sub:#f8fafc;--th-bg:#f1f5f9;--hover-row:#f8fafc;--tot-bg:#eef2ff;
+  --bd:#e2e8f0;--bd-dash:#cbd5e1;--tx:#0f172a;--mu:#64748b;
+  --banner-bg:linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%);--banner-bd:#bfdbfe;--banner-tx:#1e40af;
+  --note-bg:#fffbeb;--note-tx:#92400e;--input-bg:#fff;
+  --shadow-sm:0 1px 3px rgba(15,23,42,.05),0 1px 2px rgba(15,23,42,.03);
+  --shadow-md:0 10px 25px -5px rgba(15,23,42,.08),0 8px 10px -6px rgba(15,23,42,.04);
+  --seen-row:#fef2f2;--cha-active:#eff6ff;--code-tx:#475569;
+  --ok:#15803d;--pa:#7c3aed;--pv:#2563eb;--rj:#dc2626;--ot:#64748b;
+  --sb-bg:#0f172a;--sb-tx:#cbd5e1;--sb-mu:#64748b;--sb-hover:rgba(148,163,184,.14);--sb-active:#2563eb;
+  --sbw:262px;--sbw-min:70px;
+}
+html[data-theme=dark]{
+  --pri:#f8fafc;--acc:#3b82f6;--acc-hover:#60a5fa;--bg:#090d16;
+  --bg-grad:radial-gradient(circle at top right,#172554 0%,#090d16 50%);
+  --card:#111827;--card-sub:#1e293b;--th-bg:#1e293b;--hover-row:rgba(51,65,85,.45);--tot-bg:rgba(37,99,235,.16);
+  --bd:#1f2937;--bd-dash:#334155;--tx:#f1f5f9;--mu:#94a3b8;
+  --banner-bg:linear-gradient(135deg,rgba(30,58,138,.45) 0%,rgba(23,37,84,.75) 100%);--banner-bd:#1e40af;--banner-tx:#93c5fd;
+  --note-bg:rgba(120,53,15,.25);--note-tx:#fcd34d;--input-bg:#0f172a;
+  --shadow-sm:0 2px 6px rgba(0,0,0,.35);--shadow-md:0 12px 28px -6px rgba(0,0,0,.55);
+  --seen-row:rgba(220,38,38,.14);--cha-active:rgba(59,130,246,.2);--code-tx:#cbd5e1;
+  --sb-bg:#060a13;--sb-tx:#cbd5e1;--sb-mu:#64748b;--sb-hover:rgba(148,163,184,.12);
+}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-body{background:var(--bg);color:var(--tx);padding:2rem 1rem;line-height:1.5}
-.container{max-width:1300px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:1.25rem 2rem;border-radius:12px;border:1px solid var(--bd);margin-bottom:1.5rem}
-header h1{font-size:1.5rem;color:var(--pri)}header p{color:var(--mu);font-size:.9rem}
-header img{max-height:55px}
-.upload{background:var(--card);border:2px dashed #cbd5e1;border-radius:12px;padding:2rem 1.5rem;text-align:center;cursor:pointer;margin-bottom:1.5rem}
-.upload:hover{border-color:var(--acc);background:#f1f5f9}.upload input{display:none}
-.btn{display:inline-block;background:var(--acc);color:#fff;padding:.55rem 1.2rem;border:0;border-radius:6px;font-weight:600;cursor:pointer;font-size:.9rem}
-.btn.green{background:#16a34a}
-#dash{display:none}
-.banner{background:#eff6ff;border:1px solid #bfdbfe;padding:.7rem 1.2rem;border-radius:8px;margin-bottom:1rem;font-weight:600;color:#1e40af}
-.bar-tools{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:1rem}
-.bar-tools label{font-size:.8rem;color:var(--mu);font-weight:600}
-select,input[type=text]{padding:.45rem .6rem;border:1px solid var(--bd);border-radius:6px;font-size:.9rem;background:#fff}
-.seg{display:inline-flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden}
-.seg button{padding:.45rem .9rem;border:0;background:#fff;cursor:pointer;font-size:.85rem;font-weight:600;color:var(--mu)}
-.seg button.on{background:var(--pri);color:#fff}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.5rem}
-.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1rem 1.1rem;border-top:4px solid var(--pri)}
-.kpi .l{font-size:.72rem;text-transform:uppercase;font-weight:700;color:var(--mu)}
-.kpi .v{font-size:1.6rem;font-weight:700}.kpi .d{font-size:.75rem;color:var(--mu)}
-.box{background:var(--card);border:1px solid var(--bd);border-radius:10px;margin-bottom:1.5rem;overflow:hidden}
-.box h3{padding:.8rem 1.2rem;background:#f8fafc;border-bottom:1px solid var(--bd);font-size:1rem;color:var(--pri);display:flex;justify-content:space-between;align-items:center}
-.box h3 small{font-weight:400;color:var(--mu);font-size:.78rem}
+html,body{height:100%}
+body{background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;color:var(--tx);line-height:1.5;transition:background-color .35s,color .35s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes floatIcon{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(37,99,235,.35)}70%{box-shadow:0 0 0 10px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}
+
+/* ---------- SIDEBAR ---------- */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sbw);background:var(--sb-bg);color:var(--sb-tx);z-index:60;display:flex;flex-direction:column;overflow:hidden;transition:width .26s cubic-bezier(.16,1,.3,1),transform .26s cubic-bezier(.16,1,.3,1),box-shadow .26s;border-right:1px solid rgba(148,163,184,.12)}
+.sb-brand{display:flex;align-items:center;gap:.8rem;padding:1.1rem 1rem;border-bottom:1px solid rgba(148,163,184,.14);min-height:72px}
+.logo{flex:0 0 40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-weight:800;font-size:.8rem;letter-spacing:.04em;display:flex;align-items:center;justify-content:center}
+.sb-brand .lbl b{display:block;color:#fff;font-size:.95rem;letter-spacing:.02em;white-space:nowrap}
+.sb-brand .lbl span{display:block;font-size:.68rem;color:var(--sb-mu);letter-spacing:.14em;white-space:nowrap}
+.sb-nav{flex:1;padding:.9rem .65rem;display:flex;flex-direction:column;gap:.3rem;overflow-y:auto;overflow-x:hidden}
+.sb-sec{font-size:.64rem;letter-spacing:.16em;color:var(--sb-mu);padding:.4rem .7rem;white-space:nowrap}
+.nav-item{display:flex;align-items:center;gap:.9rem;padding:.7rem .75rem;border-radius:10px;color:var(--sb-tx);cursor:pointer;text-decoration:none;font-size:.9rem;font-weight:600;white-space:nowrap;border:0;background:transparent;width:100%;text-align:left;position:relative;transition:background .18s,color .18s}
+.nav-item .ic{flex:0 0 24px;text-align:center;font-size:1.15rem}
+.nav-item:hover{background:var(--sb-hover);color:#fff}
+.nav-item.active{background:var(--sb-active);color:#fff;box-shadow:0 6px 16px -6px rgba(37,99,235,.7)}
+.nav-item .cnt{margin-left:auto;font-size:.68rem;background:rgba(255,255,255,.16);padding:.1rem .5rem;border-radius:999px;display:none}
+.nav-item .cnt.on{display:inline-block}
+.sb-foot{padding:.8rem .65rem 1rem;border-top:1px solid rgba(148,163,184,.14);display:flex;flex-direction:column;gap:.5rem}
+.sb-locs{display:flex;flex-direction:column;gap:.25rem;padding:0 .4rem}
+.sb-loc{display:flex;align-items:center;gap:.6rem;font-size:.76rem;color:var(--sb-mu);white-space:nowrap}
+.sb-loc i{flex:0 0 9px;height:9px;border-radius:50%;background:#475569}
+.sb-loc.on{color:#e2e8f0}
+.sb-loc.on i{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+.sb-loc .code{width:24px;text-align:center;flex:0 0 24px;font-weight:700;letter-spacing:.04em}
+.sb-backdrop{display:none}
+
+/* collapsed (auto-hide) rail — desktop */
+@media(min-width:861px){
+  body.sb-collapsed{--sbw:var(--sbw-min)}
+  body.sb-collapsed .sidebar .lbl,body.sb-collapsed .sidebar .cnt,body.sb-collapsed .sidebar .sb-sec span,body.sb-collapsed .sidebar .sb-loc .nm{display:none}
+  body.sb-collapsed .sidebar .nav-item{justify-content:center;padding:.75rem 0}
+  body.sb-collapsed .sidebar .sb-brand{justify-content:center;padding:1.1rem 0}
+  body.sb-collapsed .sidebar .sb-sec{text-align:center;padding:.2rem 0}
+  body.sb-collapsed .sidebar .sb-loc{justify-content:center}
+  /* hover-reveal */
+  body.sb-collapsed .sidebar:hover{width:262px;box-shadow:12px 0 40px rgba(0,0,0,.35)}
+  body.sb-collapsed .sidebar:hover .lbl,body.sb-collapsed .sidebar:hover .sb-sec span,body.sb-collapsed .sidebar:hover .sb-loc .nm{display:inline-block}
+  body.sb-collapsed .sidebar:hover .lbl b,body.sb-collapsed .sidebar:hover .lbl span{display:block}
+  body.sb-collapsed .sidebar:hover .cnt.on{display:inline-block}
+  body.sb-collapsed .sidebar:hover .nav-item{justify-content:flex-start;padding:.7rem .75rem}
+  body.sb-collapsed .sidebar:hover .sb-brand{justify-content:flex-start;padding:1.1rem 1rem}
+  body.sb-collapsed .sidebar:hover .sb-sec{text-align:left;padding:.4rem .7rem}
+  body.sb-collapsed .sidebar:hover .sb-loc{justify-content:flex-start}
+}
+
+/* ---------- MAIN ---------- */
+.main{margin-left:var(--sbw);min-height:100vh;transition:margin-left .26s cubic-bezier(.16,1,.3,1)}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:1rem;padding:.8rem 1.5rem;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--bd);background:var(--card-sub);color:var(--tx);font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .2s}
+.icon-btn:hover{border-color:var(--acc);color:var(--acc)}
+.tb-title h1{font-size:1.2rem;font-weight:800;letter-spacing:-.02em;color:var(--pri)}
+.tb-title p{font-size:.78rem;color:var(--mu)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:.8rem}
+.theme-toggle{display:inline-flex;align-items:center;gap:.45rem;background:var(--card-sub);color:var(--tx);border:1px solid var(--bd);padding:.45rem .9rem;border-radius:9999px;font-size:.8rem;font-weight:700;cursor:pointer;transition:all .25s}
+.theme-toggle:hover{border-color:var(--acc);box-shadow:var(--shadow-md)}
+.content{max-width:1500px;margin:0 auto;padding:1.4rem 1.5rem 3rem}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .4s cubic-bezier(.16,1,.3,1)}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;gap:.4rem;background:var(--acc);color:#fff;padding:.5rem 1.05rem;border:0;border-radius:8px;font-weight:600;cursor:pointer;font-size:.85rem;transition:all .22s;box-shadow:0 2px 6px rgba(37,99,235,.25)}
+.btn:hover{background:var(--acc-hover);transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.green{background:#16a34a;box-shadow:0 2px 6px rgba(22,163,74,.25)}.btn.green:hover{background:#15803d}
+.btn.red{background:#dc2626;box-shadow:0 2px 6px rgba(220,38,38,.25)}.btn.red:hover{background:#b91c1c}
+.btn.ghost{background:transparent;color:var(--mu);border:1px solid var(--bd);box-shadow:none}
+.btn.ghost:hover{color:var(--rj);border-color:var(--rj);background:rgba(220,38,38,.08)}
+.btn.sec{background:var(--card-sub);color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.btn.sec:hover{border-color:var(--acc);background:var(--card-sub)}
+.bar-tools{display:flex;flex-wrap:wrap;gap:.85rem;align-items:center;margin-bottom:1.2rem}
+.bar-tools label{font-size:.72rem;color:var(--mu);font-weight:700;letter-spacing:.04em}
+select,input[type=text]{padding:.45rem .7rem;border:1px solid var(--bd);border-radius:8px;font-size:.86rem;background:var(--input-bg);color:var(--tx);transition:border-color .2s,box-shadow .2s}
+select:focus,input[type=text]:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--input-bg)}
+.seg button{padding:.45rem .9rem;border:0;background:transparent;cursor:pointer;font-size:.83rem;font-weight:600;color:var(--mu);transition:all .2s}
+.seg button:hover:not(.on){color:var(--tx);background:var(--hover-row)}
+.seg button.on{background:var(--acc);color:#fff}
+.filterbar{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:.75rem 1rem;box-shadow:var(--shadow-sm);margin-bottom:1.2rem}
+.filterbar.hide{display:none}
+
+.banner{background:var(--banner-bg);border:1px solid var(--banner-bd);padding:.75rem 1.2rem;border-radius:10px;margin-bottom:1.1rem;font-weight:600;font-size:.88rem;color:var(--banner-tx);display:flex;align-items:center;gap:.6rem;box-shadow:var(--shadow-sm)}
+.banner::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--acc);flex-shrink:0;animation:pulseRing 2s infinite}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1rem;margin-bottom:1.4rem}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem 1.15rem;border-top:4px solid var(--pri);box-shadow:var(--shadow-sm);opacity:0;animation:fadeUp .45s cubic-bezier(.16,1,.3,1) forwards;transition:transform .24s,box-shadow .24s}
+.kpi:nth-child(1){animation-delay:.03s}.kpi:nth-child(2){animation-delay:.07s}.kpi:nth-child(3){animation-delay:.11s}.kpi:nth-child(4){animation-delay:.15s}.kpi:nth-child(5){animation-delay:.19s}.kpi:nth-child(6){animation-delay:.23s}.kpi:nth-child(7){animation-delay:.27s}
+.kpi:hover{transform:translateY(-4px);box-shadow:var(--shadow-md)}
+.kpi .l{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;font-weight:700;color:var(--mu)}
+.kpi .v{font-size:1.65rem;font-weight:800;margin:.15rem 0;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:.75rem;color:var(--mu)}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:1.4rem;overflow:hidden;box-shadow:var(--shadow-sm);animation:fadeUp .5s cubic-bezier(.16,1,.3,1)}
+.box h3{padding:.85rem 1.2rem;background:var(--card-sub);border-bottom:1px solid var(--bd);font-size:.97rem;font-weight:700;color:var(--pri);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem}
+.box h3 small{font-weight:400;color:var(--mu);font-size:.77rem}
+.box .pad{padding:1rem 1.2rem}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
+@media(max-width:1100px){.grid2{grid-template-columns:1fr}}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;text-align:left}
-th,td{padding:.6rem 1rem;border-bottom:1px solid var(--bd);font-size:.86rem;vertical-align:top}
-th{background:#f1f5f9;color:var(--mu);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-td.n,th.n{text-align:right;white-space:nowrap}
-tr:hover td{background:#f8fafc}tr.tot td{font-weight:700;background:#f1f5f9}
-.badge{display:inline-block;padding:.15rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;background:#e2e8f0;color:#334155;margin:1px}
+th,td{padding:.58rem .85rem;border-bottom:1px solid var(--bd);font-size:.83rem;vertical-align:middle}
+th{background:var(--th-bg);color:var(--mu);font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;position:sticky;top:0;z-index:2}
+th.grp{text-align:center;font-size:.67rem;padding:.4rem .6rem}
+th.bl,td.bl{border-left:1px solid var(--bd)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--hover-row)}
+tr.tot td,tfoot td{font-weight:700;background:var(--tot-bg)}
+tr.seen-row td{background:var(--seen-row)}
+tr.cha-selected td{background:var(--cha-active)!important;font-weight:600}
+.badge{display:inline-block;padding:.17rem .58rem;border-radius:9999px;font-size:.71rem;font-weight:700;background:var(--th-bg);color:var(--tx);margin:1px}
 .b-A{background:#dcfce7;color:#15803d}.b-PA{background:#ede9fe;color:#6d28d9}.b-PV{background:#dbeafe;color:#1e40af}.b-R{background:#fee2e2;color:#b91c1c}.b-O{background:#e2e8f0;color:#475569}
-.mt{background:#1e3a8a;color:#fff}
-.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#e2e8f0;min-width:140px}
-.stack i{display:block;height:100%}
-code{font-size:.8rem;color:#475569}
-.note{padding:.6rem 1.2rem;font-size:.78rem;color:var(--mu);background:#fffbeb;border-top:1px solid var(--bd)}
-.empty{padding:1rem 1.2rem;color:var(--mu);font-size:.9rem}
+html[data-theme=dark] .b-A{background:rgba(21,128,61,.28);color:#86efac}html[data-theme=dark] .b-PA{background:rgba(124,58,237,.28);color:#c4b5fd}html[data-theme=dark] .b-PV{background:rgba(37,99,235,.28);color:#93c5fd}html[data-theme=dark] .b-R{background:rgba(220,38,38,.28);color:#fca5a5}html[data-theme=dark] .b-O{background:rgba(100,116,139,.3);color:#cbd5e1}
+.mt{background:#1e3a8a;color:#fff}html[data-theme=dark] .mt{background:#2563eb}
+.loc-badge{background:#0f766e;color:#fff}html[data-theme=dark] .loc-badge{background:#0d9488}
+.stack{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--th-bg);min-width:115px}
+.stack i{display:block;height:100%;transition:width .55s cubic-bezier(.22,1,.36,1)}
+code{font-size:.79rem;color:var(--code-tx);background:var(--card-sub);padding:.12rem .38rem;border-radius:4px}
+.note{padding:.7rem 1.2rem;font-size:.77rem;color:var(--note-tx);background:var(--note-bg);border-top:1px solid var(--bd)}
+.empty{padding:1.2rem;color:var(--mu);font-size:.9rem;text-align:center}
+.drill-btn{border:1px solid var(--bd);background:var(--card-sub);color:var(--acc);padding:.25rem .7rem;border-radius:6px;font-size:.76rem;font-weight:700;cursor:pointer}
+.drill-btn:hover{border-color:var(--acc)}
+.subtabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.1rem;border-bottom:1px solid var(--bd)}
+.subtab{padding:.6rem 1.05rem;border:0;background:transparent;color:var(--mu);font-weight:700;font-size:.85rem;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;transition:all .2s}
+.subtab:hover{color:var(--tx)}
+.subtab.on{color:var(--acc);border-bottom-color:var(--acc)}
+.subpane{display:none}.subpane.on{display:block}
+
+/* empty state */
+.empty-state{background:var(--card);border:2px dashed var(--bd-dash);border-radius:14px;padding:3rem 1.5rem;text-align:center;box-shadow:var(--shadow-sm)}
+.empty-state .big{font-size:2.6rem;animation:floatIcon 3s ease-in-out infinite;display:inline-block}
+.empty-state h3{font-size:1.1rem;margin:.4rem 0 .3rem;color:var(--pri)}
+.empty-state p{color:var(--mu);font-size:.88rem;margin-bottom:1rem}
+body:not(.has-data) .has-data{display:none!important}
+body.has-data .need-data{display:none!important}
+
+/* charts */
+.chart-row{display:flex;gap:1.4rem;align-items:center;flex-wrap:wrap}
+.donut{width:170px;height:170px;flex:0 0 170px}
+.dn-v{font-size:22px;font-weight:800;fill:var(--tx);font-variant-numeric:tabular-nums}
+.dn-l{font-size:10px;fill:var(--mu);letter-spacing:.08em;text-transform:uppercase}
+.legend{display:flex;flex-direction:column;gap:.45rem;font-size:.83rem;flex:1;min-width:180px}
+.legend div{display:flex;align-items:center;gap:.55rem}
+.legend i{width:11px;height:11px;border-radius:3px;flex:0 0 11px}
+.legend b{margin-left:auto;font-variant-numeric:tabular-nums}
+.legend span.p{color:var(--mu);font-size:.75rem;width:48px;text-align:right}
+.bars{display:flex;flex-direction:column;gap:.7rem}
+.bar-row{display:grid;grid-template-columns:110px 1fr 120px;align-items:center;gap:.8rem;font-size:.82rem}
+.bar-row.click{cursor:pointer}.bar-row.click:hover .bar-name{color:var(--acc)}
+.bar-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-num{text-align:right;color:var(--mu);font-variant-numeric:tabular-nums;font-size:.77rem;white-space:nowrap}
+.hbar{height:10px;border-radius:999px;background:var(--th-bg);overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:999px;background:var(--rj);transition:width .55s}
+.bar-row.wide{grid-template-columns:170px 1fr 70px}
+.bar-row.wide.okrow,.bar-row.wide.rjrow{grid-template-columns:minmax(120px,200px) minmax(60px,1fr) max-content;column-gap:1rem}
+.bar-row.wide.okrow .bar-num,.bar-row.wide.rjrow .bar-num{min-width:150px;overflow:visible}
+.bar-num b{color:var(--ok)}
+.bar-num b.rj{color:var(--rj)}
+.mini-note{font-size:.74rem;color:var(--mu);margin-top:.7rem}
+
+/* upload page */
+.dropzone{background:var(--card);border:2px dashed var(--bd-dash);border-radius:14px;padding:2rem 1.5rem;text-align:center;cursor:pointer;margin-bottom:1.3rem;box-shadow:var(--shadow-sm);transition:all .28s cubic-bezier(.16,1,.3,1)}
+.dropzone:hover,.dropzone.dragover{border-color:var(--acc);background:var(--card-sub);transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.dropzone .folder-icon{font-size:2.3rem;display:inline-block;animation:floatIcon 3s ease-in-out infinite}
+.dropzone h3{font-size:1.08rem;color:var(--pri);margin:.2rem 0}
+.dropzone p{color:var(--mu);font-size:.85rem;margin:.3rem 0 .9rem}
+.up-msg{margin:0 0 1.1rem;padding:.65rem 1rem;border-radius:10px;font-size:.86rem;font-weight:600;background:var(--card-sub);border:1px solid var(--bd);color:var(--mu)}
+.up-msg.ok{background:#dcfce7;border-color:#86efac;color:#166534}
+html[data-theme=dark] .up-msg.ok{background:rgba(21,128,61,.22);border-color:rgba(74,222,128,.35);color:#86efac}
+.up-msg.err{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
+.up-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1.1rem;margin-bottom:1.3rem}
+.loc-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem;box-shadow:var(--shadow-sm);transition:all .25s}
+.loc-card.loaded{border-color:#86efac}
+html[data-theme=dark] .loc-card.loaded{border-color:rgba(74,222,128,.4)}
+.lc-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.7rem}
+.lc-name{font-weight:800;font-size:1rem}
+.port-tag{display:block;font-size:.66rem;color:var(--mu);font-weight:600;letter-spacing:.04em}
+.status-pill{font-size:.72rem;font-weight:700;padding:.2rem .65rem;border-radius:999px;background:var(--th-bg);color:var(--mu);white-space:nowrap}
+.status-pill.ready{background:#dcfce7;color:#15803d}
+html[data-theme=dark] .status-pill.ready{background:rgba(21,128,61,.28);color:#86efac}
+.dz{border:2px dashed var(--bd-dash);border-radius:10px;padding:1.1rem .8rem;text-align:center;cursor:pointer;transition:all .2s;font-size:.84rem}
+.dz:hover,.dz.dragover{border-color:var(--acc);background:var(--card-sub)}
+.dz p{font-weight:700;color:var(--tx)}.dz span{font-size:.74rem;color:var(--mu)}
+.fmeta{margin-top:.7rem;font-size:.78rem;display:flex;flex-direction:column;gap:.25rem;padding-top:.6rem;border-top:1px solid var(--bd)}
+.fmeta div{display:flex;justify-content:space-between;gap:.6rem}.fmeta span{color:var(--mu)}
+.fmeta .fn{font-weight:700;word-break:break-all}
+.link-btn{border:0;background:transparent;color:var(--rj);font-size:.74rem;font-weight:700;cursor:pointer}
+.link-btn:hover{text-decoration:underline}
+.cta{display:none;justify-content:center;gap:.8rem;flex-wrap:wrap;margin-bottom:1.3rem}
+body.has-data .cta{display:flex}
+
+/* modal + toast */
+.modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:1.5rem}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--bd);border-radius:14px;width:min(1100px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:var(--shadow-md)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:.9rem 1.2rem;border-bottom:1px solid var(--bd)}
+.modal-header h3{font-size:.92rem}
+.modal-body{overflow:auto;padding:1rem 1.2rem}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#0f172a;color:#fff;padding:.7rem 1.1rem;border-radius:10px;font-size:.84rem;font-weight:600;box-shadow:var(--shadow-md);opacity:0;transform:translateY(10px);pointer-events:none;transition:all .25s;z-index:200}
+.toast.show{opacity:1;transform:none}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--bd-dash);border-radius:4px}::-webkit-scrollbar-thumb:hover{background:var(--mu)}
+
+/* mobile */
+@media(max-width:860px){
+  .main{margin-left:0}
+  .sidebar{transform:translateX(-100%);width:262px}
+  body.sb-open .sidebar{transform:none;box-shadow:12px 0 40px rgba(0,0,0,.45)}
+  body.sb-open .sb-backdrop{display:block;position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:55}
+  .topbar{padding:.7rem 1rem}.content{padding:1rem}
+  .tb-right #tbTheme span.tt{display:none}
+  .bar-row,.bar-row.wide{grid-template-columns:90px 1fr 90px}
+}
+@media print{.sidebar,.topbar,.filterbar{display:none!important}.main{margin:0}}
 </style>
 </head>
 <body>
-<div class="container">
-<header>
-  <div><h1>SICAL SCMTR Message Type Analysis</h1>
-  <p>Pristine Group — SF · ASR · DP · DT · AT · SFCN filing status from ACK_REMARK, ACK_RESPONSE &amp; ACK_RESPONSE_1</p></div>
-  <img src="Sical Logo_New2.0.jpg" alt="SICAL" onerror="this.style.display='none'" />
-</header>
 
-<div class="upload" id="drop" onclick="document.getElementById('file').click()">
-  <div style="font-size:2rem">📁</div>
-  <h3>Click to upload or drag &amp; drop the SCMTR Status Report CSV</h3>
-  <p id="msg" style="color:var(--mu);font-size:.85rem;margin:.3rem 0 .8rem">Reads SCMTR_TYPE, ACK_REMARK, ACK_RESPONSE / ACK_RESPONSE_1 / JsonPayload and error_Code (either report layout)</p>
-  <span class="btn">Select File</span>
-  <input type="file" id="file" accept=".csv" />
-</div>
+<div class="sb-backdrop" id="sbBackdrop"></div>
 
-<div id="dash">
-  <div class="banner" id="banner"></div>
-  <div class="bar-tools">
-    <div><label>VIEW&nbsp;</label><span class="seg"><button id="vAll" class="on">All filings</button><button id="vLat">Latest status per container</button></span></div>
-    <div><label>MESSAGE TYPE&nbsp;</label><select id="fType"></select></div>
-    <div><label>CHA&nbsp;</label><select id="fCha" style="max-width:340px"></select></div>
-    <button class="btn green" id="xl" style="margin-left:auto">⬇ Download Excel Report (.xlsx)</button>
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="logo">SICAL</div>
+    <div class="lbl"><b>SICAL CFS</b><span>SCMTR ANALYZER</span></div>
   </div>
-  <div class="kpis" id="kpis"></div>
+  <nav class="sb-nav">
+    <div class="sb-sec"><span>MENU</span></div>
+    <button class="nav-item active" data-page="dash"><span class="ic">📊</span><span class="lbl">Dashboard Overview</span></button>
+    <button class="nav-item" data-page="summary"><span class="ic">🧾</span><span class="lbl">Summary</span></button>
+    <button class="nav-item" data-page="errors"><span class="ic">🚨</span><span class="lbl">Error Summary</span><span class="cnt" id="navErrCnt"></span></button>
+    <button class="nav-item" data-page="upload"><span class="ic">📤</span><span class="lbl">File Upload</span></button>
+  </nav>
+  <div class="sb-foot">
+    <div class="sb-sec" style="padding:.2rem .4rem"><span>LOADED DATA</span></div>
+    <div class="sb-locs" id="sbLocs"></div>
+    <button class="nav-item" id="sbPin" title="Switch between always-open and auto-hide menu" style="margin-top:.3rem"><span class="ic" id="sbPinIc">📌</span><span class="lbl" id="sbPinTx">Auto-hide menu</span></button>
+  </div>
+</aside>
 
-  <div class="box"><h3>Message Type Summary <small>All message types in the selected view</small></h3>
-    <div class="scroll"><table><thead id="mxH"></thead><tbody id="mxB"></tbody></table></div></div>
-
-  <div class="box"><h3>CHA Wise Summary <small id="chaRef">Click a CHA row to filter the whole report</small></h3>
-    <div class="scroll" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>CHA</th><th class="n">Total Filings</th><th class="n" style="color:#15803d">Approved / Successful</th><th class="n" style="color:#7c3aed">Pending Approval</th><th class="n" style="color:#2563eb">Pending Validation</th><th class="n" style="color:#dc2626">Rejected</th><th class="n">Other</th><th class="n">Success %</th></tr></thead><tbody id="chaB"></tbody></table></div></div>
-
-  <div class="box"><h3>ACK_REMARK Analysis <small>Remarks normalised (Job nos. masked)</small></h3>
-    <div class="scroll"><table><thead><tr><th>ACK_REMARK</th><th>Category</th><th class="n">Filings</th><th class="n">Share</th><th>Message Types</th></tr></thead><tbody id="rmB"></tbody></table></div></div>
-
-  <div class="box"><h3>Error Code Analysis <small>Parsed from ACK_RESPONSE + ACK_RESPONSE_1 (non-00 codes) · described from Error Codes list</small></h3>
-    <div class="scroll"><table><thead><tr><th>Error Code</th><th>pathName</th><th>Description</th><th>Source</th><th class="n">Filings</th><th class="n">Containers</th><th class="n">Shipping Bills</th><th>Message Types</th></tr></thead><tbody id="erB"></tbody></table></div>
-    <div class="note">B01 is the declaration-level umbrella rejection; the child codes (EX-1, CDB09, CDB20, B98 …) show where it failed. EX-1, B98 and CCB21 are not in the published error list — descriptions are working notes.</div></div>
-
-  <div class="box"><h3>Complete Error Code Reference <small id="refCount"></small></h3>
-    <div class="bar-tools" style="padding:.8rem 1.2rem;margin:0"><select id="rMsg"></select>
-      <select id="rSeen"><option value="ALL">All codes</option><option value="SEEN">Seen in this report</option><option value="UNSEEN">Not seen</option></select>
-      <input type="text" id="rQ" placeholder="Search code / description" style="min-width:260px" /></div>
-    <div class="scroll" style="max-height:560px;overflow-y:auto"><table><thead><tr><th>Message Name</th><th>Error Code</th><th>Description</th><th class="n">Filings (this report)</th><th>Status</th></tr></thead><tbody id="rfB"></tbody></table></div>
-    <div class="note">Every code from the SCMTR Error Codes &amp; Descriptions list (plus SFCN from the CIM Custodian guide). Codes returned by ICEGATE that are not in the list are shown first as "Not in published list". Counts follow the view and message type selected above.</div></div>
-
-  <div class="box"><h3>Rejection Signatures <small>Combination of codes returned per rejected filing</small></h3>
-    <div class="scroll"><table><thead><tr><th>Code combination</th><th>Message Types</th><th class="n">Filings</th><th class="n">Containers</th></tr></thead><tbody id="sgB"></tbody></table></div></div>
-
-  <div class="box"><h3>Pending Ageing <small id="ageRef"></small></h3>
-    <div class="scroll"><table><thead><tr><th>Age since ACK / creation</th><th class="n">Pending Approval</th><th class="n">Pending Validation</th></tr></thead><tbody id="agB"></tbody></table></div></div>
-
-  <div class="box"><h3>Filing Details <small id="dCount"></small></h3>
-    <div class="bar-tools" style="padding:.8rem 1.2rem;margin:0">
-      <select id="dCat"><option value="ALL">All categories</option><option value="A">Approved / Successful</option><option value="PA">Pending Approval</option><option value="PV">Pending Validation</option><option value="R">Rejected</option><option value="O">Other</option></select>
-      <input type="text" id="dQ" placeholder="Search container / SB / CHA / job / code / remark" style="min-width:280px" />
+<div class="main">
+  <div class="topbar">
+    <button class="icon-btn" id="menuBtn" title="Show / hide menu" aria-label="Toggle menu">☰</button>
+    <div class="tb-title"><h1 id="pgTitle">Dashboard Overview</h1><p id="pgSub"></p></div>
+    <div class="tb-right">
+      <button class="theme-toggle" id="tbTheme" title="Switch Light / Dark Theme"><span id="themeIcon">🌙</span><span class="tt" id="themeText">Dark Mode</span></button>
     </div>
-    <div class="scroll"><table><thead><tr><th>Type</th><th>Container</th><th>SB No</th><th>CHA</th><th>Job No</th><th>File Created</th><th>ACK Received</th><th>Category</th><th>Error Codes</th><th>ACK_REMARK</th></tr></thead><tbody id="dtB"></tbody></table></div></div>
+  </div>
+
+  <div class="content">
+
+    <!-- GLOBAL FILTER BAR -->
+    <div class="filterbar bar-tools has-data" id="filterBar">
+      <div><label>LOCATION&nbsp;</label><select id="fLoc"></select></div>
+      <div><label>VIEW&nbsp;</label><span class="seg"><button id="vAll" class="on">All filings</button><button id="vLat">Latest status per container</button></span></div>
+      <div><label>MESSAGE TYPE&nbsp;</label><select id="fType"></select></div>
+      <div><label>CHA&nbsp;</label><select id="fCha" style="max-width:280px"></select></div>
+      <button class="btn green" id="xl" style="margin-left:auto">⬇ Excel Report (.xlsx)</button>
+    </div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="page active" id="pg-dash">
+      <div class="empty-state need-data"><div class="big">📊</div><h3>No data loaded yet</h3><p>Upload the SCMTR Status Report files to see the dashboard.</p><button class="btn" data-go="upload">📤 Go to File Upload</button></div>
+      <div class="has-data">
+        <div class="banner" id="banner"></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="grid2">
+          <div class="box"><h3>Status Distribution <small>Current selection</small></h3><div class="pad"><div class="chart-row" id="dStatus"></div></div></div>
+          <div class="box"><h3>Message Type Performance <small>Stacked by status</small></h3><div class="pad"><div class="bars" id="dTypes"></div><div class="mini-note" id="dLegend"></div></div></div>
+        </div>
+        <div class="grid2">
+          <div class="box"><h3>Location Comparison <small>Click a bar to filter</small></h3><div class="pad"><div class="bars" id="dLocs"></div></div></div>
+          <div class="box"><h3>Top Rejection Error Codes <small>By filings</small></h3><div class="pad"><div class="bars" id="dErrs"></div></div></div>
+        </div>
+        <div class="grid2">
+          <div class="box"><h3>Top CHAs by Success <small>Approved filings · click to filter</small></h3><div class="pad"><div class="bars" id="dChaOk"></div></div></div>
+          <div class="box"><h3>Top CHAs by Rejections <small>Click to filter</small></h3><div class="pad"><div class="bars" id="dCha"></div></div></div>
+        </div>
+        <div class="box"><h3>Pending Ageing <small id="dAgeRef"></small></h3><div class="pad"><div class="bars" id="dAge"></div></div></div>
+      </div>
+    </section>
+
+    <!-- ============ SUMMARY ============ -->
+    <section class="page" id="pg-summary">
+      <div class="empty-state need-data"><div class="big">🧾</div><h3>No data loaded yet</h3><p>Upload the SCMTR Status Report files to see the summary.</p><button class="btn" data-go="upload">📤 Go to File Upload</button></div>
+      <div class="has-data">
+        <div class="box"><h3>CFS Location Wise Summary <small id="locRef"></small></h3><div class="scroll"><table><thead id="lcH"></thead><tbody id="lcB"></tbody></table></div></div>
+        <div class="box"><h3>Message Type Summary <small>All message types in the selected view &amp; location</small></h3><div class="scroll"><table><thead id="mxH"></thead><tbody id="mxB"></tbody></table></div></div>
+        <div class="box"><h3>CHA Wise Summary <small id="chaRef"></small></h3><div class="scroll" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>CHA</th><th class="n">Total Filings</th><th class="n" style="color:#16a34a">Approved / Successful</th><th class="n" style="color:#8b5cf6">Pending Approval</th><th class="n" style="color:#3b82f6">Pending Validation</th><th class="n" style="color:#ef4444">Rejected</th><th class="n">Other</th><th class="n">Success %</th></tr></thead><tbody id="chaB"></tbody></table></div></div>
+        <div class="box"><h3>ACK_REMARK Analysis <small>Remarks normalised (Job nos. masked)</small></h3><div class="scroll"><table><thead><tr><th>ACK_REMARK</th><th>Category</th><th class="n">Filings</th><th class="n">Share</th><th>Message Types</th></tr></thead><tbody id="rmB"></tbody></table></div></div>
+        <div class="box"><h3>Pending Ageing <small id="ageRef"></small></h3><div class="scroll"><table><thead><tr><th>Age since ACK / creation</th><th class="n">Pending Approval</th><th class="n">Pending Validation</th></tr></thead><tbody id="agB"></tbody></table></div></div>
+        <div class="box"><h3>Filing Details <small id="dCount"></small></h3>
+          <div class="bar-tools" style="padding:.8rem 1.2rem;margin:0">
+            <select id="dCat"><option value="ALL">All categories</option><option value="A">Approved / Successful</option><option value="PA">Pending Approval</option><option value="PV">Pending Validation</option><option value="R">Rejected</option><option value="O">Other</option></select>
+            <input type="text" id="dQ" placeholder="Search location / container / SB / CHA / job / code / remark" style="min-width:310px" />
+          </div>
+          <div class="scroll"><table><thead><tr><th>Location</th><th>Type</th><th>Container</th><th>SB No</th><th>CHA</th><th>Job No</th><th>File Created</th><th>ACK Received</th><th>Category</th><th>Error Codes</th><th>ACK_REMARK</th></tr></thead><tbody id="dtB"></tbody></table></div></div>
+      </div>
+    </section>
+
+    <!-- ============ ERROR SUMMARY ============ -->
+    <section class="page" id="pg-errors">
+      <div class="empty-state need-data"><div class="big">🚨</div><h3>No data loaded yet</h3><p>Upload the SCMTR Status Report files to generate the error summary.</p><button class="btn" data-go="upload">📤 Go to File Upload</button></div>
+      <div class="has-data">
+        <div class="kpis" id="ekpis"></div>
+        <div class="subtabs" id="errTabs">
+          <button class="subtab on" data-tab="report">Error Summary Report</button>
+          <button class="subtab" data-tab="paths">Error Code Analysis (pathName)</button>
+          <button class="subtab" data-tab="sigs">Rejection Signatures</button>
+          <button class="subtab" data-tab="ref">Complete Error Code Reference</button>
+        </div>
+
+        <div class="subpane on" id="tab-report">
+          <div class="box">
+            <h3><span id="reportTitle">Error Summary Report</span>
+              <span style="display:flex;gap:.5rem;flex-wrap:wrap">
+                <button class="btn sec" id="copyTableBtn">📋 Copy Table (Excel-Ready)</button>
+                <button class="btn green" id="exportExcelBtn">📊 Export Excel</button>
+                <button class="btn" id="exportCsvBtn">⬇ Export CSV</button>
+              </span></h3>
+            <div class="bar-tools" style="padding:.8rem 1.2rem;margin:0;border-bottom:1px solid var(--bd)">
+              <select id="eSort"><option value="REPORT">Sort: Standard Report Order</option><option value="COUNT_DESC">Sort: Highest Filings First</option><option value="SB_DESC">Sort: Highest SB Count First</option><option value="CODE_ASC">Sort: Error Code (A–Z)</option></select>
+              <input type="text" id="eQ" placeholder="Search code or description..." style="min-width:260px" />
+            </div>
+            <div class="scroll" id="errTable"></div>
+          </div>
+        </div>
+
+        <div class="subpane" id="tab-paths">
+          <div class="box"><h3>Error Code Analysis <small>Parsed from ACK_RESPONSE + ACK_RESPONSE_1 (non-00 codes) · described from Error Codes list</small></h3>
+            <div class="scroll"><table><thead><tr><th>Error Code</th><th>pathName</th><th>Description</th><th>Source</th><th class="n">Filings</th><th class="n">Containers</th><th class="n">Shipping Bills</th><th>Message Types</th></tr></thead><tbody id="erB"></tbody></table></div>
+            <div class="note">B01 is the declaration-level umbrella rejection; the child codes (EX-1, CDB09, CDB20, B98 …) show where it failed. EX-1, B98 and CCB21 are not in the published error list — descriptions are working notes.</div></div>
+        </div>
+
+        <div class="subpane" id="tab-sigs">
+          <div class="box"><h3>Rejection Signatures <small>Combination of codes returned per rejected filing</small></h3>
+            <div class="scroll"><table><thead><tr><th>Code combination</th><th>Message Types</th><th class="n">Filings</th><th class="n">Containers</th></tr></thead><tbody id="sgB"></tbody></table></div></div>
+        </div>
+
+        <div class="subpane" id="tab-ref">
+          <div class="box"><h3>Complete Error Code Reference <small id="refCount"></small></h3>
+            <div class="bar-tools" style="padding:.8rem 1.2rem;margin:0"><select id="rMsg"></select>
+              <select id="rSeen"><option value="ALL">All codes</option><option value="SEEN">Seen in this report</option><option value="UNSEEN">Not seen</option></select>
+              <input type="text" id="rQ" placeholder="Search code / description" style="min-width:260px" /></div>
+            <div class="scroll" style="max-height:560px;overflow-y:auto"><table><thead><tr><th>Message Name</th><th>Error Code</th><th>Description</th><th class="n">Filings (this report)</th><th>Status</th></tr></thead><tbody id="rfB"></tbody></table></div>
+            <div class="note">Every code from the SCMTR Error Codes &amp; Descriptions list (plus SFCN from the CIM Custodian guide). Codes returned by ICEGATE that are not in the list are shown first as "Not in published list". Counts follow the location, view and message type selected above.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FILE UPLOAD ============ -->
+    <section class="page" id="pg-upload">
+      <div class="dropzone" id="drop">
+        <div class="folder-icon">📁</div>
+        <h3>Click to upload or drag &amp; drop SCMTR Status Report files (Chennai, Tuticorin &amp; Vizag)</h3>
+        <p>CSV or Excel · select all 3 CFS files together or one by one — location is auto-detected from the filename</p>
+        <button type="button" class="btn" id="selectBtn">Select File(s)</button>
+        <input type="file" id="file" accept=".csv,.xlsx,.xls" multiple hidden />
+      </div>
+      <div class="up-msg" id="msg">No files loaded yet. Drop the SCMTR Status Report files above, or use the location cards below.</div>
+      <div class="cta">
+        <button class="btn" data-go="dash">📊 Open Dashboard Overview</button>
+        <button class="btn sec" data-go="summary">🧾 Summary</button>
+        <button class="btn sec" data-go="errors">🚨 Error Summary</button>
+        <button class="btn ghost" id="clearBtn">Reset All</button>
+      </div>
+      <div class="up-grid" id="upCards"></div>
+      <input type="file" id="fileLoc" accept=".csv,.xlsx,.xls" hidden />
+      <div class="box"><h3>Expected file format</h3><div class="pad" style="font-size:.84rem;color:var(--mu)">
+        Standard <b>SCMTR Status Report</b> export (CSV / XLSX). The header row must include <code>SCMTR_TYPE</code> and <code>CONT_NO</code> / <code>SHIPPING_BILL_NO</code>; optional <code>From Date / To Date</code> lines above the header are used for the period. Columns used: <code>SCMTR_TYPE</code>, <code>CONT_NO</code>, <code>SHIPPING_BILL_NO</code>, <code>CHA</code>, <code>SCMTR_JOB_NO</code>, <code>FILE_CREATION_DATE</code>, <code>ACK_RECV_DATE</code>, <code>FILE_STATUS</code>, <code>FAIL_STATUS</code>, <code>ACK_REMARK</code>, <code>ACK_RESPONSE</code>, <code>ACK_RESPONSE_1</code>, <code>JsonPayload</code>, <code>error_Code</code>.
+        Files are processed entirely in your browser — nothing is uploaded anywhere.</div></div>
+    </section>
+
+  </div>
 </div>
+
+<!-- Drilldown Modal -->
+<div class="modal-backdrop" id="drillModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Affected Records</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sec" id="exportUniqueSbBtn">Export Unique SBs (.xlsx)</button>
+        <button class="btn green" id="exportDrillBtn">Export All Filings (.xlsx)</button>
+        <button class="btn sec" id="closeModalBtn">✕ Close</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 //CORE-START
-const ERRDB={"DT":{"LCB12":"Party type is null","LCB13":"Party Code is null","LCB14":"Invalid Authorised Pan","LCB03":"Invalid Party type","CIB01":"DP Message is not yet received","CIB02":"DT message is already received","TMB01":"Mismatch between transport Number between DP and DT","TMB02":"Mismatch between transport type between DP and DT","TMB03":"Container available in DP but not in DT ie Container missing in DT","CCB01":"Additional container in DT which is not available in DP","HFB02":"Invalid Reporting Event","CIB03":"Invalid Location Code"},"AT":{"LCB12":"Party type is null","LCB13":"Party Code is null","LCB14":"Invalid Authorised Pan","LCB03":"Invalid Party type","CIB01":"DP Message is not yet received","CIB02":"AT message is already received","TMB01":"Mismatch between transport Number between DP and AT","TMB02":"Mismatch between transport type between DP and AT","TMB03":"Container available in DP but not in AT ie Container missing in AT","CCB01":"Additional container in AT which is not available in DP","HFB02":"Invalid Reporting Event","CIB03":"Invalid Location Code"},"AR":{"CIB01":"DP Message is not yet received","CIB02":"AR message is already received","TMB01":"Mismatch between transport Number between DP and AR","TMB02":"Mismatch between transport type between DP and AR","TMB03":"Container available in DP but not in AR ie Container missing in AR","TMB04":"Location code mismatch","CCB01":"Container available in AR but not in DP","HFB02":"Invalid Reporting Event","LCB12":"Party Type is null","LCB13":"Party Code is null","LCB14":"Invalid Authorised Pan","LCB03":"Invalid Party Type"},"SACHE01":{"00":"Message Successfully Validated and Rotn No Generated","11":"Invalid IMO Code","12":"Master Name is Null","13":"Invalid Shipping Line","14":"Invalid Shipping Agent","15":"Invalid Next Port of Call","16":"Next Port of Call Can Not Be Same as Customs Site","17":"Expected Arrival Date is Null","18":"Application For Rotn No. of The Vessel is Already Filed","19":"Rotation Number is Already Generated For The Vessel"},"IECHE01":{"00":"CIM Accepted","01":"Duplicate Records","02":"Incorrect Party Type","03":"Invalid Mesg Type","04":"Invalid Reporting Event","05":"Invalid Port of Reporting","06":"Mandatory Field Contains Null Value","07":"Incorrect Party Code","08":"Incorrect Movement Type","09":"Incorrect Movement Number Format","10":"Invalid Location Code/Format","11":"Invalid Next Destination Code/Format","12":"Invalid Transport Means","13":"Invalid Authorised Person PAN","14":"Invalid Equipment Type","15":"Invalid Equipment Size","16":"CIM Container Details Not Available","17":"CIM Cargo Details Not Available","18":"Invalid Equipment Load Status","19":"Invalid Final Destination Code/Format","20":"Invalid Equipment Seal Type","21":"Invalid Equipment Seal Number","22":"Invalid Equipment Seal Status","23":"Incorrect Document Type","24":"CIM is already Exits check the unique Parameter","25":"Only Fresh Message is made online","26":"Invalid Document Site","27":"Invalid Shipment Load Status","28":"Invalid Package Type","29":"Invalid Document Reference Number","30":"Doc Ref No. Should Indicate Master only","31":"Doc Ref No. Should Indicate Container only","32":"Doc Ref No. Should Indicate Cargo only","33":"Invalid Party Code","34":"Invalid Transport Mode","35":"Invalid Document Type","36":"No Container Details Exists for the Cargo","37":"Equipment Details Already Entered","38":"Authorised Person Not Registered","39":"Invalid Sea No. for IEC","40":"Invalid Supp.Doc.Code-->IRN+IcegateID","41":"Duplicate Cargo Details for EqmtSrno","42":"CIM No or Date is Not Null","43":"Invalid Cargo Document Site","44":"Invalid Cargo Document number and Date","45":"Cargo Document IEC is Not Matching","46":"Error in Cargo Document","47":"Goods Registration for SB is Done","48":"No Cargo Details Exists for Given Container Number","49":"Total Equipment in Master Not Match With Actual Equipment List","50":"Incorrect Requested Type Mentioned","51":"Incorrect Requested By As Per Requested Type","52":"Requested By Does Not Match With Party Code","53":"Cargo Document CHA is Not Matching","100":"CIM Deleted Successfully","101":"Incorrect CIM Details-- Null or Not Exits in ICES","102":"GateIn is Already Done","103":"CIM Sender Id Mismatch","104":"CIM already deleted"},"SACHM":{"000":"Success","001":"Duplicate Records","002":"No Attribute Exists for Mandatory Object","003":"Invalid Message Type","004":"Invalid Reporting Events","005":"Reporting Port Not Match with Submission Port","006":"Mandatory Field Contains Null Value","007":"Invalid Vessel Movement Type","008":"Invalid Submitter Type","009":"Invalid Submitter Type/Code","010":"Invalid Authorized Person Code","011":"Invalid Shipping Line Code","012":"Invalid Carrier/Submitter Code-ASC","013":"Invalid Terminal Operator Code","014":"Invalid Mode of Transport","015":"Invalid Transport Means","016":"Invalid Transport Means Identity","017":"Invalid Vessel Code","018":"Invalid Purpose of Call","019":"Invalid Voyage Number","020":"Invalid Voyage Call Number-VCN","021":"Invalid Goods Description Code","022":"Invalid Expected Time of Arrival","023":"Invalid Expected Time of Departure","024":"Invalid Rotation/Voyage Call Number","025":"Invalid Departure Rotation Number","026":"Error in the Data Table-ObjType","027":"Invalid Ship Itinerary Sequence","028":"Invalid Port of Call Code/Name","029":"Invalid Port of Next Call Code/Name","030":"Invalid Type of Packet","031":"Invalid HS Code","032":"Invalid UNO Code","033":"Invalid IMDG Code","034":"Invalid UCR Type","035":"Invalid UCR Code","036":"Invalid Transhipper Code","037":"Invalid Acceptance Port Code","038":"Invalid Receipt Port Code","039":"Invalid Consignor Code Type","040":"Invalid Consignor Code","041":"Invalid Buyer Code Type","042":"Invalid Buyer Code","043":"Invalid Consignor Country Code","044":"Invalid Buyer Country Code","045":"Invalid Notified Party Code Type","046":"Invalid Buyer Country Code","047":"Re-Use the Code somewhere","048":"Invalid Unit of Weight","049":"Invalid Unit of Volume","050":"Invalid Currency Code","051":"Total Packets Can Not Be -Ve","052":"Gross Weight Can Not Be -Ve","053":"Net Weight Can Not Be -Ve","054":"Gross Volume Can Not Be -Ve","055":"Invoice Value Can Not Be -Ve","056":"Invalid MC Consolidated Flag For CSN","057":"Invalid MC Previous Declaration Value","058":"Invalid First Port Code","059":"First Port is Not Same as Port of Reporting","060":"Invalid Destination Port Code","061":"Invalid Next Port Code","062":"Invalid Cargo Type","063":"Invalid Item Type","064":"Invalid Cargo Movement Type","065":"Invalid Packet Type","066":"Total Packet Can Not Be -Ve","067":"Invalid Nature of Cargo","068":"Invalid Split Cargo Value","069":"Invalid Equipment Serial Number","070":"Invalid Equipment Type","071":"Invalid Equipment Identification","072":"Invalid Equipment Size","073":"Invalid Load Status","074":"Invalid Additional Hold","075":"Invalid Seal Type","076":"Invalid SOC Flag","077":"Invalid Status","078":"Total Packet Can Not Be -Ve in Equipment","079":"Weight Can Not Be -Ve in Equipment","080":"Invalid Stowage Position","081":"Invalid Event Date","082":"Container Bond Not Found For the Agent","083":"Invalid Destination Code","084":"Invalid Seal Number","085":"Wrong Total Number of Equipment Manifested","086":"Invalid Total Number of Lines","087":"Invalid Total Number of Passenger","088":"Invalid Total Number of Crew Member","089":"Total voyage Equipment Not Match with Tranport Equipment","090":"Total Lines in Vessel Not Match with Cargo Lines","091":"Port of Call Can Not Be Same as Next Port of Call","092":"Invalid Consolidator PAN","093":"Incorrect Reporting Event","094":"Master Name is Blank","095":"Bond Number is Blank","096":"Invalid Ship Type","097":"Cargo Description is Null","098":"Itinerary Sequence Should be 0 for Reporting Port","099":"Invalid CIN Type for CSN","100":"Invalid Shipping Line Bond Number","101":"Incorrect Origin/Destination Port For FI","102":"Incorrect Origin/Destination Port For II","103":"Duplicate Ship itinerary Sequence in Voyage","104":"MC Transport Equipment Not Declared in Voyage Equipment Details","105":"HC Transport Equipment Not Declared in MC Equipment Details","106":"Incorrect Nationality of Ship","107":"Incorrect Port of Registry","108":"Incorrect Registry Number/Date","109":"Incorrect Gross Tonnage","110":"Incorrect Net Tonnage","111":"Invalid Notified Party PAN","112":"Notified Party Name is Null","113":"Cargo Details Missing for Consolidated = S","114":"Cargo Reference Missing","115":"Invalid MC CargoType+CargoMvmt+Consolidated+PrevDecl Combination","116":"Invalid HC Consolidated Value","117":"Invalid HC Previous Declaration Value","118":"Invalid HC Comibination of CargoMvmt+CargoType+Consolidated+Previous","119":"Mandatory MC-Object/Attribue Missing","120":"Mandatory HC-Object/Attribue Missing","121":"Missing Cargo Reference Information","122":"MC-MBL Details Already Exists","123":"HC-HBL Details Already Exists","124":"CIN_TYPE+CIN_NO Already Used","125":"CSN_No+CSN_Dt Already Exists","126":"Invalid Cargo Type and Cargo Movement Combination","127":"Total Pckt > 0 for Empty Container","128":"Weight > 0 for Empty Container","129":"Invalid Accept Port Name","130":"Invalid Receipt Port Name","131":"Consignor Name is Null","132":"Consignor PostCode is Null","133":"Consignor Country SubDivision Name is Null","134":"Invalid Consignor Country SubDivision Code","135":"Consignee Name is Null","136":"Invalid Consignee Code Type","137":"Consignee PostCode is Null","138":"Consignee Country SubDivision Name is Null","139":"Invalid Consignee Country SubDivision Code","140":"Notified Party Name is Null","141":"Notified Party PostCode is Null","142":"Invalid Notified Party Country SubDivision Name","143":"Invalid Notified Party Country SubDivision Code","144":"Invalid Notified Party PAN","145":"Goods Description is NULL","146":"Duplicate Equipment in line+sline","147":"Invalid Transhipper Bond Number","148":"Incorrect Cin_Type+Cin_No in MC","149":"Incorrect Cin_Type+Cin_No in HC","150":"PAN Not Authorised To Submit Declaration","151":"Incorrect Csn_No+Csn_Dt in MC For Given Prev_Decln Field","152":"Incorrect Csn_No+Csn_Dt in HC For Given Prev_Decln Field","153":"Duplicate Equipment Id in Equipment Details in Voyage","154":"Duplicate IRN No in Supporting Document in Voyage","155":"Duplicate Call Number in Cargo Itinerary","156":"Duplicate Equipment Id in Voyage Equipment","157":"Duplicate HS Code in Cargo Items","159":"Incorrect Cin Type in MC","160":"PAN Not Authorised To Submit Declaration","161":"Incorrect Cin_Type in HC","162":"Invalid Cargo Type","163":"Missing House Cargo Details for Given Consolidated Cargo","164":"Mentioned MC-BL Not Matching With CSN BL","165":"Mentioned HC-BL Not Matching With CSN BL","166":"MC-Consolidator PAN is Same as Previous Consolidator PAN","167":"HC-Consolidator PAN is Same as Previous Consolidator PAN","168":"Invalid Consolidator PAN Format","169":"PAN Not Authorised To Submit Declaration","170":"Consolidator PAN Mismatch","171":"Previous Declaration is Not Mentioned in MC-Ref","172":"Previous Declaration is Not Mentioned in HC-Ref","173":"Invalid Persons Serial Number","174":"Invalid Persons Serial Number","175":"Invalid Passenger in Transit Indicator","176":"Duplicate Person Serial Number","177":"Incorrect Crew Rank Code","178":"Incorrect Persons Gender","179":"Incorrect Person Identity Type","180":"Incorrect Identity Issuing Nation","181":"Incorrect Birth Country Code of Person","182":"Person Birth Place Name is NULL","183":"Date of Birth of Person is NULL","184":"Person Family Name is NULL","185":"Person Nick Name is NULL","186":"Incorrect Person Nationality Code","187":"Incorrect Crew Rank Name","188":"Incorrect Embarkment Port Code","189":"Incorrect Disembarkment Port Code","190":"Embarkment Port Name is NULL","191":"Disembarkment Port Name is NULL","192":"Person ID Exipry Date is NULL","193":"Person ID Number is NULL","194":"Given Person Detail Not Declared","195":"Duplicate Serial Number in Crew Effects","196":"Incorrect Crew Effect Code","197":"Crew Effects Description is NULL","198":"Incorrect UQC in Crew Effects Details","199":"Quantity in Crew Effects is NULL","200":"Duplicate Serial Number in Ship Store","201":"Incorrect Article Code in Ship Store","202":"Article Name is NULL in Ship Store","203":"Incorrect UQC in Ship Store Details","204":"Quantity in Ship Store is NULL","205":"Missing Equipment Information","206":"SAM is Already Filed Against Given Rotation Number","207":"SAM is Not Filed Against Given Rotation Number","208":"SDM is Already Filed Against Given Rotation Number","209":"SEI is Already Filed Against Given Rotation Number","210":"SDM is Not Filed Against Given Rotation Number","211":"SDN is Already Filed Against Given Rotation Number","212":"Rotation Number/Date Not Exists For Given Port","213":"Arrival Detail is Missing","214":"Mismatch in Total Passenger Details","215":"Mismatch in Total Crew Details","216":"Missing Passenger Details","217":"Total Passenger Does not Match With Passanger+Crew","218":"Voyage Transport Equipment Not Declared in MC Equipment Details","219":"Incorrect Equipment Type For Full container Ship/Cellular Vessel","220":"Incorrect Equipment Weight For Container Type CN","221":"Total Pckg Mismatch in Transport Doc/Transport Item/Transport Eqmt","222":"Incorrect Container Bond Flag","223":"Incorrect Origin/Destination Port For FI","224":"Incorrect Origin/Destination Port For II","225":"Pckg in MC Does Not Match With Total Pckg in HC Ref","226":"Incoorect Reporting Events For MesgType=F","227":"Incoorect Reporting Events For MesgType=A","228":"Invalid Reporting Events For MesgName=SACHM22","229":"Invalid Reporting Events For MesgName=SACHM23","230":"Entity/Submitter MisMatch For Amendment Message","231":"Pckt Type Not Match in Transport Document and Item Details","232":"Total Pckg Not Match With Referred Total Pckg of CSN","233":"Total Eqmt Not Match With Referred Total Eqmt of CSN","234":"Eqmt Type Not Match With Referred Eqmt Type of CSN","235":"Eqmt Id Not Match With Referred Eqmt Id of CSN","236":"Eqmt Size Not Match With Referred Eqmt Size of CSN","237":"Load Status Not Match With Referred Load Status of CSN","238":"SOC Flag Not Match With Referred SOC Flag of CSN","239":"Equipment Details Missing For Given Line+Sline No","240":"Itinerary Details Missing For Given Line+Sline No","241":"MBL/HBL Details Not Exists for Given Equipment Line+Sline No","242":"MBL/HBL Details Not Exists for Given Itinerary Line+Sline No","243":"MLO Cd of VCN Not Match with Carrier Code","244":"Could Not Fetch Cargo Ref Details","245":"SAM Can Not be Filed as Per VCN Status","246":"SDM Can Not be Filed as Per VCN Status","247":"SEI Can Not be Filed as Per VCN Status","248":"SDN Can Not be Filed as Per VCN Status","249":"Invalid MC Consolidated Flag For SAM/SDM","250":"Invalid HC Consolidated Flag For SAM/SDM","251":"Cin_Type+Cin_No in MC is Closed/Deleted","252":"Cin Mentioned in MC is Not Top Most CIN","253":"Cin_Type+Cin_No in HC is Closed/Deleted","254":"Cin Mentioned in HC is Not Top Most CIN","255":"Cin_Type+Cin_No in MC Differ Port/Linked","256":"Cin_Type+Cin_No in HC Differ Port/Linked","257":"Invalid MC Csn_No+Csn_Dt in CIN Details","258":"Invalid HC Csn_No+Csn_Dt in CIN Details","259":"Total Pckg Not Match With Referred Total Pckg of CIN","260":"Total Eqmt Not Match With Referred Total Eqmt of CIN","261":"Eqmt Type Not Match With Referred Eqmt Type of CIN","262":"Eqmt Id Not Match With Referred Eqmt Id of CIN","263":"Redundent MC-Object/Attribue","264":"Redundent HC-Object/Attribue","265":"Redundent Vessel-Object/Attribue","266":"Container Bond Flag Should be D","267":"Container Bond Flag Should be D","268":"Container Bond Flag Should be H","269":"Container Bond Flag Should be N","270":"Container Bond Flag Should be C","271":"Container Bond Flag Should be H/N","272":"Multiple Arrival Details","273":"Total Number of Passengers Can Not be -Ve","274":"Total Number of Crew Should be Greater than Zero","275":"Total Number of Persons Should be Greater than Zero","276":"Light House Dues Can Not be -Ve","277":"Total Lines Does Not Match with Total Lines in SAM","278":"Total Equipment Does Not Match with Total Equipment in SAM","279":"Total Lines and Equipment Not Found in SAM","280":"Consignor City Can Not Be Null","281":"Consignee City Can Not Be Null","282":"Notified Party City Can Not Be Null","283":"Invalid Carrier/Submitter Code-ASA","284":"Invalid Carrier/Submitter Code","285":"Invalid Destination Port Code","286":"Invalid Destination Port Code","287":"Invalid Destination Port Code","288":"Invalid Destination Port Code","289":"Invalid Destination Port Code","290":"Invalid Next Port Code","300":"SQL Error Occurred While Validation","301":"Incorrect CSN Detail in Amendment","302":"Incorrect Rotation Detail in Amendment","303":"Duplicate Amendment Request For a Record","304":"Only Update-U is Allowed","305":"Incorrect Message Type For Amendment","306":"Line_No+Sline_No Not Exists For Update/Delete","307":"Line_No+Sline_No Already Exists For Addition","308":"Person Details Not Exists For Update/Delete","309":"Person Details Aleady Exists For Addition","310":"Crew Serial_No Not Exists For Update/Delete","311":"Crew Serial No Already Exists For Addition","312":"Ship Store Not Exists For Update/Delete","313":"Ship Store Already Exists For Addition","314":"PNR Details Not Exists For Update/Delete","315":"PNR Details Already Exists For Addition","316":"CSN No/Date Not Exists For Amendment Request","317":"Rotation No/Date Not Exists For Amendment Request","318":"InCorrect Records in Amendment Request","319":"CSN Amendment is Already Pending for Approval","320":"CSN is Linked to Other CSN- Amendment is Not Allowed","321":"CSN is Closed- Amendment is Not Allowed","322":"SAM/SDM Amendment is Already Pending for Approval","323":"SAM/SDM is Closed- Amendment is Not Allowed","324":"CSN Amendment Fetch Error","325":"SAM/SDM Amendment Fetch Error"},"SF":{"M01":"Duplicate record in master table","CCM02":"Duplicate record in Container","CDM03":"Duplicate record in cargo","SDM04":"Duplicate record in Supporting Document","M05":"Master record Is missing","HFB02":"Invalid Reporting event Valid values are (SF,ST,AT,DT)","LCB03":"Party type Should be 'C'- Custodian","CDB04":"Mandatory MCIN/PCIN is missing","CDB05":"PCIN is not valid","CDB06":"Shipping Bill is not ready for Stuffing","CDB07":"Stripping message is not received for cargo","CDB08":"Number of packages are more than declared in SB","CDB09":"Cargo is not available at reporting site for stuffing","CDB10":"Invalid package range","CDB11":"Package is already stuffed","LCB12":"Party Type is not valid","LCB13":"Party Code is not valid","LCB14":"Authorized Person PAN is not valid","CCB15":"Only one container is allowed per stuffing message","CDB15":"Package numbers are not correct","CCB16":"Container is already stuffed","CDB18":"Shipment Type is not valid","CDB19":"Shipment Type is not valid for all records for PCIN","CDB20":"Custodian Code is not valid","CDB16":"Stuffing package details do not tally with the shipping bill package details."},"SACHE21":{"A":"SB does Not Exists in ICES/E","B":"SB Filed in Another TP/Pending For Approval","Q":"SB is Not in EGM/EGM_ERR Que","I":"Invalid Origin/Destination/Gateway Port","J":"Nature of Cargo Does Not Match With TP details","P":"Total Packet Does Not Match With TP details","W":"Gross Weight Does Not Match With TP details","D":"Duplicate Record in c_etp/c_etp_ctr","N":"Total Number of Container Does Not Match With TP details","C":"Container Number Does Not Match With TP details","S":"TP Validation is Successfull with no Error","E":"Container Details Not Available","Z":"SQL Error Occured during Validation","H":"Invalid Mode of Transport","K":"Invalid Carrier Code","U":"Invalid Bond Code","O":"Invalid Bond Number+Bond Site","F":"Force Full EGM Error Removal of SB","Y":"Bond is Not Global"},"SACHE18":{"B":"SB Already Filed in Another EGM No.","I":"Invalid Origin/Destination/Gateway Port","G":"Sailing Report Not Entered","L":"LEO Date is Greater Than Sail Date","R":"Record Does Not Exists in C_sb_rotn For That EGM","P":"Packets Mentioned in EGM Does Not Match With C_SB","N":"Total No.of Container Does Not Match With C_Container","W":"Total Qty in EGM Does Not Match With Gross Wt.C_SB","J":"Nature of Cargo in EGM Does Not Match With C_SB","T":"Transhipment SB","M":"GateWay Port <> Custom Port","A":"SB Does Not Exists in ICES","D":"Duplicate SB No/Cntr No in c_egm_master/c_egmcont","C":"Container No. Mismatch in c_container","Q":"SB is Not IN EGM/EGM_ERR Que","Z":"Some Error Occured during validation","S":"SB Submitted With Validation","F":"ForceFull EGM Error Removal of SB"},"ALCHE01":{"FS":"Force Full Submission of SB Without Validation","A":"No SB Found For AWB","L":"LEO Dt is Greater Than EGM Dt/LEO Not Given","P":"Packets Mismatch in Egm AWB and SB Details","T":"Transhipment AWB / Indicate PCTM AWB","H":"PartShip AWB Accepted","S":"AWB Submitted After Validation","SS":"Part Shipment Submission of AWB After Validation","SG":"Gate EGM Submission","G":"Indicate Gate EGM is awaited","Z":"Shipment != T for Trans_PCTM or Exception Occured"},"ENCH01":{"00":"Success","01":"Duplicate Records","02":"In Case of AES, Entity PAN Does Not Match with IEC PAN","03":"Invalid Mesg Type","04":"Invalid Entity Type","05":"Invalid Port of Registration","06":"Mandatory Field Contains Null Value","07":"Incorrect Entity Country-State Code","08":"Incorrect Entity Country Code","09":"Incorrect PostCode Format","10":"Invalid Mobile Number Format","11":"Invalid AEO Code","12":"Invalid AO Operation Type","13":"Invalid AO Comercial Code","14":"Invalid AO Latitude","15":"Invalid AO Longitude","16":"Entity Operation Details Not Available","17":"Entity Persons Details Not Available","18":"Invalid GSTIN ID (In Case GSTIN is entered)","19":"GSTIN ID PAN Does Not Match with PAN-In Case GSTIN is entered","20":"In Case of AES first 10 digit of Comcercial Code should be IEC","21":"Incorrect Persons Qualification","22":"Incorrect Document Section","23":"Incorrect reference Section","24":"Entity is Already Exists(Entity_Type+PAN)","25":"Only Fresh Message is made online","26":"Incorrect reference Operation Seq.No","27":"Incorrect Document Type","28":"Invalid Registering Applicant","29":"Invalid Entity Type for Exporter","30":"Invalid Entity Type for Shipping Line","31":"Invalid Entity Type for Shipping Agent","32":"Shipping Line Code Does Not Match","33":"Shipping agent Code Does Not Match","34":"Invalid authorized Person Address Proof","35":"Invalid Irn+IcegateId+Document Type","36":"Supp Doc Missing for Mentioned address Proof","37":"Supp Doc Missing for Entity Type ASC","38":"Missing Self Declaration","39":"Invalid Comercial Code for Shipping Agent","40":"Invalid Comercial Code for Shipping Carrier","41":"Invalid Entity Type for Custodian","42":"Invalid Comercial Code/Custodian Type for Custodian","43":"Invalid Custodian Agency Code","44":"Invalid Facilitating Tier for Entity","45":"Invalid Custodian Code","46":"Invalid Entity Type for Custodian","47":"Invalid Entity Type/PAN in Operations","48":"Invalid Entity Type/PAN in Persons","49":"Invalid Entity Type/PAN in Supp.Docs","50":"Multiple Records in Master Details for Amendment","51":"Only Update-U is Allowed in Master Records","52":"Entity_Type+PAN Mismatch in Master Details","53":"Entity_Type+PAN Mismatch in Opertaion Details","54":"Entity_Type+PAN Mismatch in Persons Details","55":"Entity_Type+PAN Mismatch in SuppDoc Details","56":"Invalid MesgType Value in Operation Details","57":"Invalid MesgType Value in Persons Details","58":"Invalid MesgType Value in SuppDocs Details","59":"Incorrect Sequence Number","60":"Sequence Number Already Exists","61":"Mismatch of ASC PAN Against Requestor ASA PAN","62":"Invalid Entity Type for Customs Broker","63":"Customs Broker PAN Does Not Match with Submitter","64":"Invalid PAN of Customs Broker","65":"Invalid Commercial Code of Customs Broker","66":"Invalid GSTIN of Customs Broker","67":"Invalid Entity Type of Container Train Operator","68":"Container Train Operator PAN Does Not Match with Submitter","69":"Invalid Commercial Code of CTO-Container Train Operator","70":"Invalid GSTIN of CTO-Container Train Operator","101":"SuppDoc Can Not Be Deleted Because of Entity Dependency","102":"SuppDoc Can Not Be Deleted Because of Operation Dependency","103":"SuppDoc Can Not Be Deleted Because of Person Dependency","104":"Person Detail Can Not Be Deleted Because of SuppDoc Dependency","105":"Operation Detail Can Not Be Deleted Because of SuppDoc Dependency"},"ASR":{"HFB02":"Invalid Reporting Event","LCB03":"Invalid Party type","LCB04":"Invalid person pan","CDB06":"Invalid PCIN","CDB07":"SB is not ready for ASR","CDB08":"Reporting location does not tally with Cargo location","CDB09":"Cin is not ready for ASR","CDB10":"Container number is not avilable in CIN","CDB11":"Less containers are declared in ASR","CDB12":"Invalid Document details","HFB13":"Rep event in control and manifest does tally","CCM03":"Duplicate record in cargo","SDM04":"Duplicate record in Supporting Document","ITM05":"Duplicate record in Itinerary","M06":"Master record Is missing","DCB14":"Reporting Site is not operational","CDB05":"Only one PCIN is allowed in ASR message","LCB05":"Warehouse is not operational for 'ASR'","M01":"Duplicate record in master table","CCM02":"Duplicate record in Container"},"DP":{"CCB14":"Container number is not ready for DP","CCB15":"DP is already filed for container","CCB16":"Container type is different in stuffing and DP","HFB02":"Invalid Reporting Event","LCB03":"Invalid Party type","LCB04":"Invalid person pan","LCB05":"Invalid Bond details","LCB06":"Invalid Bond number","LCB07":"Invalid Bond Type","LCB08":"Insufficient Bond Balance","LCB09":"Internal Error - Bond amt cannot be calculated","CDB11":"Internal Error","CDB06":"Invalid CIN No","HFB10":"Rep event in control and manifest does tally","CDB09":"Invalid Cargo Location","M01":"Duplicate record in master table","CCM02":"Duplicate record in Container","CDM03":"Duplicate record in cargo","SDM04":"Duplicate record in Supporting Document","M05":"Master record Is missing"},"SFCN":{"M01":"Duplicate record in master table","CCM02":"Duplicate record in Container","CDM03":"Duplicate record in cargo","M05":"Master record is missing","HFB02":"Invalid Reporting event. Valid values are (SF,ST,AT,DT,SFCN)","LCB03":"Party type should be 'C' - Custodian","LCB04":"Location code is not valid","CDB05":"PCIN is not valid","CDB22":"Stuffing message is not received for container","CDB23":"Party code is not valid","CDB24":"Container is not available at reporting site for stuffing cancellation","CDB25":"Authorized Person PAN is not valid","CDB26":"Shipping Bill is not ready for stuffing cancellation","CDB27":"ASR message is not received for SB","CDB28":"CIN is not ready for stuffing cancellation","CDB29":"Container no. not matched with the container no. given in stuffing","LCB12":"Party type is not valid"}};
+const ERRDB={"DT":{"LCB12":"Party type is null","LCB13":"Party Code is null","LCB14":"Invalid Authorised Pan","LCB03":"Invalid Party type","CIB01":"DP Message is not yet received","CIB02":"DT message is already received","TMB01":"Mismatch between transport Number between DP and DT","TMB02":"Mismatch between transport type between DP and DT","TMB03":"Container available in DP but not in DT ie Container missing in DT","CCB01":"Additional container in DT which is not available in DP","HFB02":"Invalid Reporting Event","CIB03":"Invalid Location Code"},"AT":{"LCB12":"Party type is null","LCB13":"Party Code is null","LCB14":"Invalid Authorised Pan","LCB03":"Invalid Party type","CIB01":"DP Message is not yet received","CIB02":"AT message is already received","TMB01":"Mismatch between transport Number between DP and AT","TMB02":"Mismatch between transport type between DP and AT","TMB03":"Container available in DP but not in AT ie Container missing in AT","CCB01":"Additional container in AT which is not available in DP","HFB02":"Invalid Reporting Event","CIB03":"Invalid Location Code"},"AR":{"CIB01":"DP Message is not yet received","CIB02":"AR message is already received","TMB01":"Mismatch between transport Number between DP and AR","TMB02":"Mismatch between transport type between DP and AR","TMB03":"Container available in DP but not in AR ie Container missing in AR","TMB04":"Location code mismatch","CCB01":"Container available in AR but not in DP","HFB02":"Invalid Reporting Event","LCB12":"Party Type is null","LCB13":"Party Code is null","LCB14":"Invalid Authorised Pan","LCB03":"Invalid Party Type"},"SACHE01":{"00":"Message Successfully Validated and Rotn No Generated","11":"Invalid IMO Code","12":"Master Name is Null","13":"Invalid Shipping Line","14":"Invalid Shipping Agent","15":"Invalid Next Port of Call","16":"Next Port of Call Can Not Be Same as Customs Site","17":"Expected Arrival Date is Null","18":"Application For Rotn No. of The Vessel is Already Filed","19":"Rotation Number is Already Generated For The Vessel"},"IECHE01":{"00":"CIM Accepted","01":"Duplicate Records","02":"Incorrect Party Type","03":"Invalid Mesg Type","04":"Invalid Reporting Event","05":"Invalid Port of Reporting","06":"Mandatory Field Contains Null Value","07":"Incorrect Party Code","08":"Incorrect Movement Type","09":"Incorrect Movement Number Format","10":"Invalid Location Code/Format","11":"Invalid Next Destination Code/Format","12":"Invalid Transport Means","13":"Invalid Authorised Person PAN","14":"Invalid Equipment Type","15":"Invalid Equipment Size","16":"CIM Container Details Not Available","17":"CIM Cargo Details Not Available","18":"Invalid Equipment Load Status","19":"Invalid Final Destination Code/Format","20":"Invalid Equipment Seal Type","21":"Invalid Equipment Seal Number","22":"Invalid Equipment Seal Status","23":"Incorrect Document Type","24":"CIM is already Exits check the unique Parameter","25":"Only Fresh Message is made online","26":"Invalid Document Site","27":"Invalid Shipment Load Status","28":"Invalid Package Type","29":"Invalid Document Reference Number","30":"Doc Ref No. Should Indicate Master only","31":"Doc Ref No. Should Indicate Container only","32":"Doc Ref No. Should Indicate Cargo only","33":"Invalid Party Code","34":"Invalid Transport Mode","35":"Invalid Document Type","36":"No Container Details Exists for the Cargo","37":"Equipment Details Already Entered","38":"Authorised Person Not Registered","39":"Invalid Sea No. for IEC","40":"Invalid Supp.Doc.Code-->IRN+IcegateID","41":"Duplicate Cargo Details for EqmtSrno","42":"CIM No or Date is Not Null","43":"Invalid Cargo Document Site","44":"Invalid Cargo Document number and Date","45":"Cargo Document IEC is Not Matching","46":"Error in Cargo Document","47":"Goods Registration for SB is Done","48":"No Cargo Details Exists for Given Container Number","49":"Total Equipment in Master Not Match With Actual Equipment List","50":"Incorrect Requested Type Mentioned","51":"Incorrect Requested By As Per Requested Type","52":"Requested By Does Not Match With Party Code","53":"Cargo Document CHA is Not Matching","100":"CIM Deleted Successfully","101":"Incorrect CIM Details-- Null or Not Exits in ICES","102":"GateIn is Already Done","103":"CIM Sender Id Mismatch","104":"CIM already deleted"},"SACHM":{"000":"Success","001":"Duplicate Records","002":"No Attribute Exists for Mandatory Object","003":"Invalid Message Type","004":"Invalid Reporting Events","005":"Reporting Port Not Match with Submission Port","006":"Mandatory Field Contains Null Value","007":"Invalid Vessel Movement Type","008":"Invalid Submitter Type","009":"Invalid Submitter Type/Code","010":"Invalid Authorized Person Code","011":"Invalid Shipping Line Code","012":"Invalid Carrier/Submitter Code-ASC","013":"Invalid Terminal Operator Code","014":"Invalid Mode of Transport","015":"Invalid Transport Means","016":"Invalid Transport Means Identity","017":"Invalid Vessel Code","018":"Invalid Purpose of Call","019":"Invalid Voyage Number","020":"Invalid Voyage Call Number-VCN","021":"Invalid Goods Description Code","022":"Invalid Expected Time of Arrival","023":"Invalid Expected Time of Departure","024":"Invalid Rotation/Voyage Call Number","025":"Invalid Departure Rotation Number","026":"Error in the Data Table-ObjType","027":"Invalid Ship Itinerary Sequence","028":"Invalid Port of Call Code/Name","029":"Invalid Port of Next Call Code/Name","030":"Invalid Type of Packet","031":"Invalid HS Code","032":"Invalid UNO Code","033":"Invalid IMDG Code","034":"Invalid UCR Type","035":"Invalid UCR Code","036":"Invalid Transhipper Code","037":"Invalid Acceptance Port Code","038":"Invalid Receipt Port Code","039":"Invalid Consignor Code Type","040":"Invalid Consignor Code","041":"Invalid Buyer Code Type","042":"Invalid Buyer Code","043":"Invalid Consignor Country Code","044":"Invalid Buyer Country Code","045":"Invalid Notified Party Code Type","046":"Invalid Buyer Country Code","047":"Re-Use the Code somewhere","048":"Invalid Unit of Weight","049":"Invalid Unit of Volume","050":"Invalid Currency Code","051":"Total Packets Can Not Be -Ve","052":"Gross Weight Can Not Be -Ve","053":"Net Weight Can Not Be -Ve","054":"Gross Volume Can Not Be -Ve","055":"Invoice Value Can Not Be -Ve","056":"Invalid MC Consolidated Flag For CSN","057":"Invalid MC Previous Declaration Value","058":"Invalid First Port Code","059":"First Port is Not Same as Port of Reporting","060":"Invalid Destination Port Code","061":"Invalid Next Port Code","062":"Invalid Cargo Type","063":"Invalid Item Type","064":"Invalid Cargo Movement Type","065":"Invalid Packet Type","066":"Total Packet Can Not Be -Ve","067":"Invalid Nature of Cargo","068":"Invalid Split Cargo Value","069":"Invalid Equipment Serial Number","070":"Invalid Equipment Type","071":"Invalid Equipment Identification","072":"Invalid Equipment Size","073":"Invalid Load Status","074":"Invalid Additional Hold","075":"Invalid Seal Type","076":"Invalid SOC Flag","077":"Invalid Status","078":"Total Packet Can Not Be -Ve in Equipment","079":"Weight Can Not Be -Ve in Equipment","080":"Invalid Stowage Position","081":"Invalid Event Date","082":"Container Bond Not Found For the Agent","083":"Invalid Destination Code","084":"Invalid Seal Number","085":"Wrong Total Number of Equipment Manifested","086":"Invalid Total Number of Lines","087":"Invalid Total Number of Passenger","088":"Invalid Total Number of Crew Member","089":"Total voyage Equipment Not Match with Tranport Equipment","090":"Total Lines in Vessel Not Match with Cargo Lines","091":"Port of Call Can Not Be Same as Next Port of Call","092":"Invalid Consolidator PAN","093":"Incorrect Reporting Event","094":"Master Name is Blank","095":"Bond Number is Blank","096":"Invalid Ship Type","097":"Cargo Description is Null","098":"Itinerary Sequence Should be 0 for Reporting Port","099":"Invalid CIN Type for CSN","100":"Invalid Shipping Line Bond Number","101":"Incorrect Origin/Destination Port For FI","102":"Incorrect Origin/Destination Port For II","103":"Duplicate Ship itinerary Sequence in Voyage","104":"MC Transport Equipment Not Declared in Voyage Equipment Details","105":"HC Transport Equipment Not Declared in MC Equipment Details","106":"Incorrect Nationality of Ship","107":"Incorrect Port of Registry","108":"Incorrect Registry Number/Date","109":"Incorrect Gross Tonnage","110":"Incorrect Net Tonnage","111":"Invalid Notified Party PAN","112":"Notified Party Name is Null","113":"Cargo Details Missing for Consolidated = S","114":"Cargo Reference Missing","115":"Invalid MC CargoType+CargoMvmt+Consolidated+PrevDecl Combination","116":"Invalid HC Consolidated Value","117":"Invalid HC Previous Declaration Value","118":"Invalid HC Comibination of CargoMvmt+CargoType+Consolidated+Previous","119":"Mandatory MC-Object/Attribue Missing","120":"Mandatory HC-Object/Attribue Missing","121":"Missing Cargo Reference Information","122":"MC-MBL Details Already Exists","123":"HC-HBL Details Already Exists","124":"CIN_TYPE+CIN_NO Already Used","125":"CSN_No+CSN_Dt Already Exists","126":"Invalid Cargo Type and Cargo Movement Combination","127":"Total Pckt > 0 for Empty Container","128":"Weight > 0 for Empty Container","129":"Invalid Accept Port Name","130":"Invalid Receipt Port Name","131":"Consignor Name is Null","132":"Consignor PostCode is Null","133":"Consignor Country SubDivision Name is Null","134":"Invalid Consignor Country SubDivision Code","135":"Consignee Name is Null","136":"Invalid Consignee Code Type","137":"Consignee PostCode is Null","138":"Consignee Country SubDivision Name is Null","139":"Invalid Consignee Country SubDivision Code","140":"Notified Party Name is Null","141":"Notified Party PostCode is Null","142":"Invalid Notified Party Country SubDivision Name","143":"Invalid Notified Party Country SubDivision Code","144":"Invalid Notified Party PAN","145":"Goods Description is NULL","146":"Duplicate Equipment in line+sline","147":"Invalid Transhipper Bond Number","148":"Incorrect Cin_Type+Cin_No in MC","149":"Incorrect Cin_Type+Cin_No in HC","150":"PAN Not Authorised To Submit Declaration","151":"Incorrect Csn_No+Csn_Dt in MC For Given Prev_Decln Field","152":"Incorrect Csn_No+Csn_Dt in HC For Given Prev_Decln Field","153":"Duplicate Equipment Id in Equipment Details in Voyage","154":"Duplicate IRN No in Supporting Document in Voyage","155":"Duplicate Call Number in Cargo Itinerary","156":"Duplicate Equipment Id in Voyage Equipment","157":"Duplicate HS Code in Cargo Items","159":"Incorrect Cin Type in MC","160":"PAN Not Authorised To Submit Declaration","161":"Incorrect Cin_Type in HC","162":"Invalid Cargo Type","163":"Missing House Cargo Details for Given Consolidated Cargo","164":"Mentioned MC-BL Not Matching With CSN BL","165":"Mentioned HC-BL Not Matching With CSN BL","166":"MC-Consolidator PAN is Same as Previous Consolidator PAN","167":"HC-Consolidator PAN is Same as Previous Consolidator PAN","168":"Invalid Consolidator PAN Format","169":"PAN Not Authorised To Submit Declaration","170":"Consolidator PAN Mismatch","171":"Previous Declaration is Not Mentioned in MC-Ref","172":"Previous Declaration is Not Mentioned in HC-Ref","173":"Invalid Persons Serial Number","174":"Invalid Persons Serial Number","175":"Invalid Passenger in Transit Indicator","176":"Duplicate Person Serial Number","177":"Incorrect Crew Rank Code","178":"Incorrect Persons Gender","179":"Incorrect Person Identity Type","180":"Incorrect Identity Issuing Nation","181":"Incorrect Birth Country Code of Person","182":"Person Birth Place Name is NULL","183":"Date of Birth of Person is NULL","184":"Person Family Name is NULL","185":"Person Nick Name is NULL","186":"Incorrect Person Nationality Code","187":"Incorrect Crew Rank Name","188":"Incorrect Embarkment Port Code","189":"Incorrect Disembarkment Port Code","190":"Embarkment Port Name is NULL","191":"Disembarkment Port Name is NULL","192":"Person ID Exipry Date is NULL","193":"Person ID Number is NULL","194":"Given Person Detail Not Declared","195":"Duplicate Serial Number in Crew Effects","196":"Incorrect Crew Effect Code","197":"Crew Effects Description is NULL","198":"Incorrect UQC in Crew Effects Details","199":"Quantity in Crew Effects is NULL","200":"Duplicate Serial Number in Ship Store","201":"Incorrect Article Code in Ship Store","202":"Article Name is NULL in Ship Store","203":"Incorrect UQC in Ship Store Details","204":"Quantity in Ship Store is NULL","205":"Missing Equipment Information","206":"SAM is Already Filed Against Given Rotation Number","207":"SAM is Not Filed Against Given Rotation Number","208":"SDM is Already Filed Against Given Rotation Number","209":"SEI is Already Filed Against Given Rotation Number","210":"SDM is Not Filed Against Given Rotation Number","211":"SDN is Already Filed Against Given Rotation Number","212":"Rotation Number/Date Not Exists For Given Port","213":"Arrival Detail is Missing","214":"Mismatch in Total Passenger Details","215":"Mismatch in Total Crew Details","216":"Missing Passenger Details","217":"Total Passenger Does not Match With Passanger+Crew","218":"Voyage Transport Equipment Not Declared in MC Equipment Details","219":"Incorrect Equipment Type For Full container Ship/Cellular Vessel","220":"Incorrect Equipment Weight For Container Type CN","221":"Total Pckg Mismatch in Transport Doc/Transport Item/Transport Eqmt","222":"Incorrect Container Bond Flag","223":"Incorrect Origin/Destination Port For FI","224":"Incorrect Origin/Destination Port For II","225":"Pckg in MC Does Not Match With Total Pckg in HC Ref","226":"Incoorect Reporting Events For MesgType=F","227":"Incoorect Reporting Events For MesgType=A","228":"Invalid Reporting Events For MesgName=SACHM22","229":"Invalid Reporting Events For MesgName=SACHM23","230":"Entity/Submitter MisMatch For Amendment Message","231":"Pckt Type Not Match in Transport Document and Item Details","232":"Total Pckg Not Match With Referred Total Pckg of CSN","233":"Total Eqmt Not Match With Referred Total Eqmt of CSN","234":"Eqmt Type Not Match With Referred Eqmt Type of CSN","235":"Eqmt Id Not Match With Referred Eqmt Id of CSN","236":"Eqmt Size Not Match With Referred Eqmt Size of CSN","237":"Load Status Not Match With Referred Load Status of CSN","238":"SOC Flag Not Match With Referred SOC Flag of CSN","239":"Equipment Details Missing For Given Line+Sline No","240":"Itinerary Details Missing For Given Line+Sline No","241":"MBL/HBL Details Not Exists for Given Equipment Line+Sline No","242":"MBL/HBL Details Not Exists for Given Itinerary Line+Sline No","243":"MLO Cd of VCN Not Match with Carrier Code","244":"Could Not Fetch Cargo Ref Details","245":"SAM Can Not be Filed as Per VCN Status","246":"SDM Can Not be Filed as Per VCN Status","247":"SEI Can Not be Filed as Per VCN Status","248":"SDN Can Not be Filed as Per VCN Status","249":"Invalid MC Consolidated Flag For SAM/SDM","250":"Invalid HC Consolidated Flag For SAM/SDM","251":"Cin_Type+Cin_No in MC is Closed/Deleted","252":"Cin Mentioned in MC is Not Top Most CIN","253":"Cin_Type+Cin_No in HC is Closed/Deleted","254":"Cin Mentioned in HC is Not Top Most CIN","255":"Cin_Type+Cin_No in MC Differ Port/Linked","256":"Cin_Type+Cin_No in HC Differ Port/Linked","257":"Invalid MC Csn_No+Csn_Dt in CIN Details","258":"Invalid HC Csn_No+Csn_Dt in CIN Details","259":"Total Pckg Not Match With Referred Total Pckg of CIN","260":"Total Eqmt Not Match With Referred Total Eqmt of CIN","261":"Eqmt Type Not Match With Referred Eqmt Type of CIN","262":"Eqmt Id Not Match With Referred Eqmt Id of CIN","263":"Redundent MC-Object/Attribue","264":"Redundent HC-Object/Attribue","265":"Redundent Vessel-Object/Attribue","266":"Container Bond Flag Should be D","267":"Container Bond Flag Should be D","268":"Container Bond Flag Should be H","269":"Container Bond Flag Should be N","270":"Container Bond Flag Should be C","271":"Container Bond Flag Should be H/N","272":"Multiple Arrival Details","273":"Total Number of Passengers Can Not be -Ve","274":"Total Number of Crew Should be Greater than Zero","275":"Total Number of Persons Should be Greater than Zero","276":"Light House Dues Can Not be -Ve","277":"Total Lines Does Not Match with Total Lines in SAM","278":"Total Equipment Does Not Match with Total Equipment in SAM","279":"Total Lines and Equipment Not Found in SAM","280":"Consignor City Can Not Be Null","281":"Consignee City Can Not Be Null","282":"Notified Party City Can Not Be Null","283":"Invalid Carrier/Submitter Code-ASA","284":"Invalid Carrier/Submitter Code","285":"Invalid Destination Port Code","286":"Invalid Destination Port Code","287":"Invalid Destination Port Code","288":"Invalid Destination Port Code","289":"Invalid Destination Port Code","290":"Invalid Next Port Code","300":"SQL Error Occurred While Validation","301":"Incorrect CSN Detail in Amendment","302":"Incorrect Rotation Detail in Amendment","303":"Duplicate Amendment Request For a Record","304":"Only Update-U is Allowed","305":"Incorrect Message Type For Amendment","306":"Line_No+Sline_No Not Exists For Update/Delete","307":"Line_No+Sline_No Already Exists For Addition","308":"Person Details Not Exists For Update/Delete","309":"Person Details Aleady Exists For Addition","310":"Crew Serial_No Not Exists For Update/Delete","311":"Crew Serial No Already Exists For Addition","312":"Ship Store Not Exists For Update/Delete","313":"Ship Store Already Exists For Addition","314":"PNR Details Not Exists For Update/Delete","315":"PNR Details Already Exists For Addition","316":"CSN No/Date Not Exists For Amendment Request","317":"Rotation No/Date Not Exists For Amendment Request","318":"InCorrect Records in Amendment Request","319":"CSN Amendment is Already Pending for Approval","320":"CSN is Linked to Other CSN- Amendment is Not Allowed","321":"CSN is Closed- Amendment is Not Allowed","322":"SAM/SDM Amendment is Already Pending for Approval","323":"SAM/SDM is Closed- Amendment is Not Allowed","324":"CSN Amendment Fetch Error","325":"SAM/SDM Amendment Fetch Error"},"SF":{"M01":"Duplicate record in master table","CCM02":"Duplicate record in Container","CDM03":"Duplicate record in cargo","SDM04":"Duplicate record in Supporting Document","M05":"Master record Is missing","HFB02":"Invalid Reporting event Valid values are (SF,ST,AT,DT)","LCB03":"Party type Should be 'C'- Custodian","CDB04":"Mandatory MCIN/PCIN is missing","CDB05":"PCIN is not valid","CDB06":"Shipping Bill is not ready for Stuffing","CDB07":"Stripping message is not received for cargo","CDB08":"Number of packages are more than declared in SB","CDB09":"Cargo is not available at reporting site for stuffing","CDB10":"Invalid package range","CDB11":"Package is already stuffed","LCB12":"Party Type is not valid","LCB13":"Party Code is not valid","LCB14":"Authorized Person PAN is not valid","CCB15":"Only one container is allowed per stuffing message","CDB15":"Package numbers are not correct","CCB16":"Container is already stuffed","CDB18":"Shipment Type is not valid","CDB19":"Shipment Type is not valid for all records for PCIN","CDB20":"Custodian Code is not valid","CDB16":"Stuffing package details do not tally with the shipping bill package details."},"SACHE21":{"A":"SB does Not Exists in ICES/E","B":"SB Filed in Another TP/Pending For Approval","Q":"SB is Not in EGM/EGM_ERR Que","I":"Invalid Origin/Destination/Gateway Port","J":"Nature of Cargo Does Not Match With TP details","P":"Total Packet Does Not Match With TP details","W":"Gross Weight Does Not Match With TP details","D":"Duplicate Record in c_etp/c_etp_ctr","N":"Total Number of Container Does Not Match With TP details","C":"Container Number Does Not Match With TP details","S":"TP Validation is Successfull with no Error","E":"Container Details Not Available","Z":"SQL Error Occured during Validation","H":"Invalid Mode of Transport","K":"Invalid Carrier Code","U":"Invalid Bond Code","O":"Invalid Bond Number+Bond Site","F":"Force Full EGM Error Removal of SB","Y":"Bond is Not Global"},"SACHE18":{"B":"SB Already Filed in Another EGM No.","I":"Invalid Origin/Destination/Gateway Port","G":"Sailing Report Not Entered","L":"LEO Date is Greater Than Sail Date","R":"Record Does Not Exists in C_sb_rotn For That EGM","P":"Packets Mentioned in EGM Does Not Match With C_SB","N":"Total No.of Container Does Not Match With C_Container","W":"Total Qty in EGM Does Not Match With Gross Wt.C_SB","J":"Nature of Cargo in EGM Does Not Match With C_SB","T":"Transhipment SB","M":"GateWay Port <> Custom Port","A":"SB Does Not Exists in ICES","D":"Duplicate SB No/Cntr No in c_egm_master/c_egmcont","C":"Container No. Mismatch in c_container","Q":"SB is Not IN EGM/EGM_ERR Que","Z":"Some Error Occured during validation","S":"SB Submitted With Validation","F":"ForceFull EGM Error Removal of SB"},"ALCHE01":{"FS":"Force Full Submission of SB Without Validation","A":"No SB Found For AWB","L":"LEO Dt is Greater Than EGM Dt/LEO Not Given","P":"Packets Mismatch in Egm AWB and SB Details","T":"Transhipment AWB / Indicate PCTM AWB","H":"PartShip AWB Accepted","S":"AWB Submitted After Validation","SS":"Part Shipment Submission of SB After Validation","SG":"Gate EGM Submission","G":"Indicate Gate EGM is awaited","Z":"Shipment != T for Trans_PCTM or Exception Occured"},"ENCH01":{"00":"Success","01":"Duplicate Records","02":"In Case of AES, Entity PAN Does Not Match with IEC PAN","03":"Invalid Mesg Type","04":"Invalid Entity Type","05":"Invalid Port of Registration","06":"Mandatory Field Contains Null Value","07":"Incorrect Entity Country-State Code","08":"Incorrect Entity Country Code","09":"Incorrect PostCode Format","10":"Invalid Mobile Number Format","11":"Invalid AEO Code","12":"Invalid AO Operation Type","13":"Invalid AO Comercial Code","14":"Invalid AO Latitude","15":"Invalid AO Longitude","16":"Entity Operation Details Not Available","17":"Entity Persons Details Not Available","18":"Invalid GSTIN ID (In Case GSTIN is entered)","19":"GSTIN ID PAN Does Not Match with PAN-In Case GSTIN is entered","20":"In Case of AES first 10 digit of Comcercial Code should be IEC","21":"Incorrect Persons Qualification","22":"Incorrect Document Section","23":"Incorrect reference Section","24":"Entity is Already Exists(Entity_Type+PAN)","25":"Only Fresh Message is made online","26":"Incorrect reference Operation Seq.No","27":"Incorrect Document Type","28":"Invalid Registering Applicant","29":"Invalid Entity Type for Exporter","30":"Invalid Entity Type for Shipping Line","31":"Invalid Entity Type for Shipping Agent","32":"Shipping Line Code Does Not Match","33":"Shipping agent Code Does Not Match","34":"Invalid authorized Person Address Proof","35":"Invalid Irn+IcegateId+Document Type","36":"Supp Doc Missing for Mentioned address Proof","37":"Supp Doc Missing for Entity Type ASC","38":"Missing Self Declaration","39":"Invalid Comercial Code for Shipping Agent","40":"Invalid Comercial Code for Shipping Carrier","41":"Invalid Entity Type for Custodian","42":"Invalid Comercial Code/Custodian Type for Custodian","43":"Invalid Custodian Agency Code","44":"Invalid Facilitating Tier for Entity","45":"Invalid Custodian Code","46":"Invalid Entity Type for Custodian","47":"Invalid Entity Type/PAN in Operations","48":"Invalid Entity Type/PAN in Persons","49":"Invalid Entity Type/PAN in Supp.Docs","50":"Multiple Records in Master Details for Amendment","51":"Only Update-U is Allowed in Master Records","52":"Entity_Type+PAN Mismatch in Master Details","53":"Entity_Type+PAN Mismatch in Opertaion Details","54":"Entity_Type+PAN Mismatch in Persons Details","55":"Entity_Type+PAN Mismatch in SuppDoc Details","56":"Invalid MesgType Value in Operation Details","57":"Invalid MesgType Value in Persons Details","58":"Invalid MesgType Value in SuppDocs Details","59":"Incorrect Sequence Number","60":"Sequence Number Already Exists","61":"Mismatch of ASC PAN Against Requestor ASA PAN","62":"Invalid Entity Type for Customs Broker","63":"Customs Broker PAN Does Not Match with Submitter","64":"Invalid PAN of Customs Broker","65":"Invalid Commercial Code of Customs Broker","66":"Invalid GSTIN of Customs Broker","67":"Invalid Entity Type of Container Train Operator","68":"Container Train Operator PAN Does Not Match with Submitter","69":"Invalid Commercial Code of CTO-Container Train Operator","70":"Invalid GSTIN of CTO-Container Train Operator","101":"SuppDoc Can Not Be Deleted Because of Entity Dependency","102":"SuppDoc Can Not Be Deleted Because of Operation Dependency","103":"SuppDoc Can Not Be Deleted Because of Person Dependency","104":"Person Detail Can Not Be Deleted Because of SuppDoc Dependency","105":"Operation Detail Can Not Be Deleted Because of SuppDoc Dependency"},"ASR":{"HFB02":"Invalid Reporting Event","LCB03":"Invalid Party type","LCB04":"Invalid person pan","CDB06":"Invalid PCIN","CDB07":"SB is not ready for ASR","CDB08":"Reporting location does not tally with Cargo location","CDB09":"Cin is not ready for ASR","CDB10":"Container number is not avilable in CIN","CDB11":"Less containers are declared in ASR","CDB12":"Invalid Document details","HFB13":"Rep event in control and manifest does tally","CCM03":"Duplicate record in cargo","SDM04":"Duplicate record in Supporting Document","ITM05":"Duplicate record in Itinerary","M06":"Master record Is missing","DCB14":"Reporting Site is not operational","CDB05":"Only one PCIN is allowed in ASR message","LCB05":"Warehouse is not operational for 'ASR'","M01":"Duplicate record in master table","CCM02":"Duplicate record in Container"},"DP":{"CCB14":"Container number is not ready for DP","CCB15":"DP is already filed for container","CCB16":"Container type is different in stuffing and DP","HFB02":"Invalid Reporting Event","LCB03":"Invalid Party type","LCB04":"Invalid person pan","LCB05":"Invalid Bond details","LCB06":"Invalid Bond number","LCB07":"Invalid Bond Type","LCB08":"Insufficient Bond Balance","LCB09":"Internal Error - Bond amt cannot be calculated","CDB11":"Internal Error","CDB06":"Invalid CIN No","HFB10":"Rep event in control and manifest does tally","CDB09":"Invalid Cargo Location","M01":"Duplicate record in master table","CCM02":"Duplicate record in Container","CDM03":"Duplicate record in cargo","SDM04":"Duplicate record in Supporting Document","M05":"Master record Is missing"},"SFCN":{"M01":"Duplicate record in master table","CCM02":"Duplicate record in Container","CDM03":"Duplicate record in cargo","M05":"Master record is missing","HFB02":"Invalid Reporting event. Valid values are (SF,ST,AT,DT,SFCN)","LCB03":"Party type should be 'C' - Custodian","LCB04":"Location code is not valid","CDB05":"PCIN is not valid","CDB22":"Stuffing message is not received for container","CDB23":"Party code is not valid","CDB24":"Container is not available at reporting site for stuffing cancellation","CDB25":"Authorized Person PAN is not valid","CDB26":"Shipping Bill is not ready for stuffing cancellation","CDB27":"ASR message is not received for SB","CDB28":"CIN is not ready for stuffing cancellation","CDB29":"Container no. not matched with the container no. given in stuffing","LCB12":"Party type is not valid"}};
 const EXTRA={
  'B01':'Declaration-level validation failed (umbrella code) — see child cargo / container codes',
  'EX-1':'Cargo-level exception / shipping bill detail mismatch (no message text returned)',
@@ -125,6 +437,7 @@ const SCM=['SF','SFCN','ASR','DP','DT','AT','AR'];
 const BK=[['A','Approved / Successful','#15803d'],['PA','Pending Approval','#7c3aed'],['PV','Pending Validation','#2563eb'],['R','Rejected','#dc2626'],['O','Other','#64748b']];
 const BN=Object.fromEntries(BK.map(b=>[b[0],b[1]]));
 const CORE=['SF','ASR','DP','DT','AT','SFCN'];
+const CORE_LOCS=['Chennai','Tuticorin','Vizag'];
 const ERR_RE=/['"]pathName['"]\s*:\s*['"]([^'"]*)['"]\s*[;,]\s*['"]errorCode['"]\s*:\s*['"]([^'"]*)['"](?:\s*[;,]\s*['"]errorMessage['"]\s*:\s*['"]([^'"]*)['"])?/g;
 
 function pDate(s){
@@ -162,44 +475,31 @@ function describe(t,c,msg){
   if(EXTRA[c])return[EXTRA[c],'Working note'];
   return[msg||'Not in published error code list',msg?'ICEGATE response':'–'];
 }
-function buildRecs(rows){
-  const recs=[];
-  rows.forEach(r=>{
-    const cont=(r.CONT_NO||'').trim(),sb=(r.SHIPPING_BILL_NO||'').trim();
-    if(!cont&&!sb)return;
-    const c=classify(r),resp=(r.ACK_RESPONSE||'')+(r.ACK_RESPONSE_1||'')+(r.JsonPayload||'');
-    const type=(r.SCMTR_TYPE||'').trim().toUpperCase()||'SF';
-    let codes=[];
-    if(c.b==='R'){
-      codes=extractCodes(resp);
-      if(!codes.length&&!['HDR_VAL','FLD_VAL','SFL'].includes(c.code)){
-        codes=String(r.error_Code||'').split(/[\/,;|]+/).map(s=>s.trim()).filter(s=>s&&s!=='00').map(s=>({code:s,path:'error_Code column',msg:''}));
-      }
-      if(!codes.length){
-        let path='headerField';
-        if(c.code==='HDR_VAL')path='headerField/sequenceOrControlNumber';
-        if(c.code==='FLD_VAL'){const m=(r.ACK_REMARK||resp).match(/body=([^:;]+):/i);path=m?m[1].trim():'master';}
-        codes=[{code:c.code||'UNKNOWN',path,msg:''}];
-      }
-    }
-    const fcT=pDate(r.FILE_CREATION_DATE),ackT=pDate(r.ACK_RECV_DATE);
-    recs.push({type,cont,sb,job:(r.SCMTR_JOB_NO||'').trim(),fc:r.FILE_CREATION_DATE||'',ack:r.ACK_RECV_DATE||'',fcT,ackT,
-      cha:(r.CHA||'').trim(),t:fcT||ackT,b:c.b,sub:c.sub,codes,remark:(r.ACK_REMARK||'').trim(),key:type+'|'+cont+'|'+sb});
-  });
-  return recs;
-}
 function latestOf(recs){
   const m=new Map();
   recs.forEach(x=>{let e=m.get(x.key);if(!e){e={l:x,n:0,rj:0};m.set(x.key,e);}e.n++;if(x.b==='R')e.rj++;if(x.t>=e.l.t)e.l=x;});
   return[...m.values()].map(e=>Object.assign({},e.l,{tries:e.n,rejTries:e.rj,recovered:e.l.b!=='R'&&e.rj>0}));
 }
 function emptyC(){return{total:0,A:0,PA:0,PV:0,R:0,O:0};}
+function emptyLocStat(){return{total:0,A:0,PA:0,PV:0,R:0,O:0,sfA:0,sfR:0,asrA:0,asrR:0,sbs:new Set(),conts:new Set()};}
 function agg(recs){
-  const A={t:emptyC(),tc:{},types:{},rem:new Map(),err:new Map(),sig:new Map(),conts:new Set(),sbs:new Set(),recovered:0};
+  const A={t:emptyC(),tc:{},types:{},locs:{},rem:new Map(),err:new Map(),sig:new Map(),conts:new Set(),sbs:new Set(),recovered:0,sfA:0,sfR:0,asrA:0,asrR:0};
   recs.forEach(x=>{
     const tc=A.types[x.type]||(A.types[x.type]=emptyC());
-    tc.total++;tc[x.b]++;A.t.total++;A.t[x.b]++;
-    if(x.cont)A.conts.add(x.cont);if(x.sb)A.sbs.add(x.sb);
+    tc.total++;tc[x.b]++;
+    const lc=A.locs[x.loc]||(A.locs[x.loc]=emptyLocStat());
+    lc.total++;lc[x.b]++;
+    if(x.cont){lc.conts.add(x.cont);A.conts.add(x.cont);}
+    if(x.sb){lc.sbs.add(x.sb);A.sbs.add(x.sb);}
+    if(x.type==='SF'){
+      if(x.b==='A'){lc.sfA++;A.sfA++;}
+      if(x.b==='R'){lc.sfR++;A.sfR++;}
+    }
+    if(x.type==='ASR'){
+      if(x.b==='A'){lc.asrA++;A.asrA++;}
+      if(x.b==='R'){lc.asrR++;A.asrR++;}
+    }
+    A.t.total++;A.t[x.b]++;
     if(x.recovered)A.recovered++;
     const rk=normRemark(x.remark)+'||'+x.b;
     let re=A.rem.get(rk);if(!re){re={text:normRemark(x.remark),b:x.b,n:0,types:{}};A.rem.set(rk,re);}
@@ -228,14 +528,176 @@ function ageing(recs,ref){
 }
 //CORE-END
 
-let ALL=[],LATEST=[],META={},ST={view:'all',type:'ALL',cha:'ALL'},CUR=[],LA=null;
-const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-IN');
+/* ===================================================================
+   SICAL CFS SCMTR ANALYZER — merged application layer
+   (core classification / error list above is shared by every screen)
+   =================================================================== */
+const LOC_CODE={Chennai:'CHN',Tuticorin:'TUT',Vizag:'VZG'};
+const LOC_PORT={Chennai:'INMAA1 / CUCHE01',Tuticorin:'INTUT1 / CUTUT01',Vizag:'INVTZ1 / CUVTZ01'};
+const PAGES={
+  dash:{t:'Dashboard Overview',s:'Live snapshot of filings, status mix, locations and top error codes'},
+  summary:{t:'Summary',s:'Location, message-type and CHA wise summary with filing details'},
+  errors:{t:'Error Summary',s:'Error code × SB count report with drill-down and error code reference'},
+  upload:{t:'File Upload',s:'Load SCMTR Status Report files for Chennai, Tuticorin & Vizag'}
+};
+
+/* ---- Error-summary specific rules (from the Error Check module) ---- */
+const STD_DESC={
+ "SF|B01":"Declaration-level validation failed (umbrella code) — see child cargo / container codes",
+ "ASR|B01":"Declaration-level validation failed (umbrella code) — see child cargo / container codes",
+ "DP|B01":"Declaration-level validation failed (umbrella code) — see child cargo / container codes",
+ "DT|B01":"Declaration-level validation failed (umbrella code) — see child cargo / container codes",
+ "AT|B01":"Declaration-level validation failed (umbrella code) — see child cargo / container codes",
+ "SFCN|B01":"Declaration-level validation failed (umbrella code) — see child cargo / container codes",
+ "SF|B99":"Not in published error code list",
+ "SF|CCB21":"Container-level discrepancy — not in published list",
+ "SF|EX-1":"Cargo-level exception / shipping bill detail mismatch (no message text returned)",
+ "SF|FLD_VAL":"Field validation failed (HTTP 417) — mandatory field missing in submitted file",
+ "ASR|FLD_VAL":"Field validation failed (HTTP 417) — mandatory field missing in submitted file",
+ "ASR|HDR_VAL":"Header validation failed — Control Number (Job / Sequence No.) already processed",
+ "SF|HDR_VAL":"Header validation failed — Control Number (Job / Sequence No.) already processed",
+ "ASR|CN03":"Not in published error code list","ASR|UNKNOWN":"Not in published error code list",
+ "SF|CDB05":"PCIN is not valid","SF|CDB06":"Shipping Bill is not ready for Stuffing",
+ "SF|CDB08":"Number of packages are more than declared in SB","SF|CDB09":"Cargo is not available at reporting site for stuffing",
+ "SF|CDB11":"Package is already stuffed","SF|CDB15":"Container / Cargo validation error (CDB15)",
+ "SF|CDB20":"Custodian Code is not valid","SF|CDB16":"Stuffing package details do not tally with the shipping bill package details.",
+ "ASR|CDB07":"SB is not ready for ASR","ASR|CDB08":"Reporting location does not tally with Cargo location",
+ "ASR|CDB09":"Cin is not ready for ASR","ASR|CDB10":"Container number is not avilable in CIN","ASR|CDB12":"Invalid Document details"
+};
+const PREF_ORDER=["SF|B01","ASR|B01","SF|B99","SF|CCB21","SF|EX-1","SF|FLD_VAL","ASR|HDR_VAL","SF|HDR_VAL","ASR|CN03","ASR|UNKNOWN","DP|B01","SF|CDB05","SF|CDB06","SF|CDB08","SF|CDB09","SF|CDB11","SF|CDB15","SF|CDB20","SF|CDB16","ASR|CDB07","ASR|CDB08","ASR|CDB09","ASR|CDB10","ASR|CDB12"];
+const EC_RE=/"errorCode"\s*:\s*"([^"]+)"\s*[;,]\s*"errorMessage"\s*:\s*"([^"]*)"/g;
+function errDesc(type,code,msg){const k=type+'|'+code;return STD_DESC[k]||describe(type,code,msg)[0];}
+
+/* rebuilt record builder: Analyzer classification + Error-Check fail/pending flags & codes */
+function buildRecs(rows,locName){
+  const recs=[];
+  rows.forEach(r=>{
+    const cont=(r.CONT_NO||'').trim(),sb=(r.SHIPPING_BILL_NO||'').trim().replace(/^'+|'+$/g,'');
+    if(!cont&&!sb)return;
+    const c=classify(r),resp=(r.ACK_RESPONSE||'')+(r.ACK_RESPONSE_1||'')+(r.JsonPayload||'');
+    let type=(r.SCMTR_TYPE||'').trim().toUpperCase()||'SF';
+    if(type==='SFC')type='SFCN';
+    let codes=[];
+    if(c.b==='R'){
+      codes=extractCodes(resp);
+      if(!codes.length&&!['HDR_VAL','FLD_VAL','SFL'].includes(c.code)){
+        codes=String(r.error_Code||'').split(/[\/,;|]+/).map(s=>s.trim()).filter(s=>s&&s!=='00').map(s=>({code:s,path:'error_Code column',msg:''}));
+      }
+      if(!codes.length){
+        let path='headerField';
+        if(c.code==='HDR_VAL')path='headerField/sequenceOrControlNumber';
+        if(c.code==='FLD_VAL'){const m=(r.ACK_REMARK||resp).match(/body=([^:;]+):/i);path=m?m[1].trim():'master';}
+        codes=[{code:c.code||'UNKNOWN',path,msg:''}];
+      }
+    }
+    /* Error-Check flags */
+    const failStatus=String(r.FAIL_STATUS||'').trim().toUpperCase(),fileStatus=String(r.FILE_STATUS||'').trim().toUpperCase();
+    const fail=failStatus==='Y',pend=!fail&&(failStatus==='P'||fileStatus==='SUBMITTED');
+    const ackRemark=(r.ACK_REMARK||'').trim(),errCol=String(r.error_Code||'').trim();
+    let ec=[];
+    if(fail){
+      const seen=new Map();
+      const payload=String(r.JsonPayload||'');
+      if(payload){const re=new RegExp(EC_RE.source,'g');let m;while((m=re.exec(payload))){const cd=m[1].trim(),ms=m[2].trim();if(cd&&cd!=='00'){if(!seen.has(cd))seen.set(cd,ms);else if(!seen.get(cd)&&ms)seen.set(cd,ms);}}}
+      if(errCol)errCol.split('/').forEach(p=>{const cd=p.trim();if(cd&&cd!=='00'&&!seen.has(cd))seen.set(cd,'');});
+      if(/Field validation failed|Field Validation Error/i.test(ackRemark)&&!seen.has('FLD_VAL'))seen.set('FLD_VAL','');
+      else if(/Header validation failed/i.test(ackRemark)&&!seen.has('HDR_VAL'))seen.set('HDR_VAL','');
+      else if(/File rejected during System validation/i.test(ackRemark)&&seen.size===0)seen.set('UNKNOWN','');
+      seen.forEach((msg,code)=>ec.push({code,msg}));
+    }
+    const fcT=pDate(r.FILE_CREATION_DATE),ackT=pDate(r.ACK_RECV_DATE);
+    recs.push({loc:locName,type,cont,sb,job:(r.SCMTR_JOB_NO||'').trim(),fc:r.FILE_CREATION_DATE||'',ack:r.ACK_RECV_DATE||'',fcT,ackT,
+      cha:(r.CHA||'').trim(),t:fcT||ackT,b:c.b,sub:c.sub,codes,remark:ackRemark,key:locName+'|'+type+'|'+cont+'|'+sb,
+      fail,pend,ec,errCol,sbDate:(r.SHIPPING_BILL_DATE||'').trim(),fname:(r.FILE_NAME||'').trim(),apiId:(r.API_UNIQUE_ID||'').trim()});
+  });
+  return recs;
+}
+
+/* error summary aggregation (type + errorCode) */
+function errAgg(recs){
+  const map=new Map(),tot=new Set(),okS=new Set(),failS=new Set(),pendS=new Set();
+  const K={rows:0,ok:0,fail:0,pend:0};
+  recs.forEach(r=>{
+    K.rows++;
+    if(r.fail)K.fail++;else if(r.pend)K.pend++;else K.ok++;
+    if(r.sb){const k=r.loc+'|'+r.sb;tot.add(k);if(r.fail)failS.add(k);else if(r.pend)pendS.add(k);else okS.add(k);}
+    if(!r.fail)return;
+    r.ec.forEach(e=>{
+      const key=r.type+'|'+e.code;
+      let en=map.get(key);
+      if(!en){en={key,type:r.type,code:e.code,desc:errDesc(r.type,e.code,e.msg),total:0,byLoc:{},sbs:new Set(),recs:[]};map.set(key,en);}
+      en.total++;
+      const bl=en.byLoc[r.loc]||(en.byLoc[r.loc]={n:0,sbs:new Set()});
+      bl.n++;
+      if(r.sb){en.sbs.add(r.loc+'|'+r.sb);bl.sbs.add(r.sb);}
+      en.recs.push(r);
+    });
+  });
+  return{K,rows:[...map.values()],totSB:tot.size,okSB:okS.size,failSB:failS.size,pendSB:pendS.size};
+}
+
+/* ---- state ---- */
+let STORE=new Map(),ALL=[],LATEST=[],META={},ST={view:'all',loc:'ALL',type:'ALL',cha:'ALL'},CUR=[],LA=null;
+let PAGE='dash',ERRTAB='report',EROWS=[],DRILL={recs:[],label:''};
+const $=id=>document.getElementById(id),fmt=n=>(n||0).toLocaleString('en-IN');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'–';
 const tbadges=o=>Object.keys(o).sort((a,b)=>o[b]-o[a]).map(t=>`<span class="badge mt">${esc(t)}</span><span class="badge">${fmt(o[t])}</span>`).join(' ');
+const orderedLocs=()=>CORE_LOCS.filter(l=>STORE.has(l)).concat([...STORE.keys()].filter(l=>!CORE_LOCS.includes(l)));
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
 
+/* ---- theme ---- */
+function setTheme(m){
+  document.documentElement.setAttribute('data-theme',m);
+  $('themeIcon').textContent=m==='dark'?'☀️':'🌙';
+  $('themeText').textContent=m==='dark'?'Light Mode':'Dark Mode';
+  try{localStorage.setItem('sical_scmtr_theme',m);}catch(e){}
+  if(ALL.length)render();
+}
+$('tbTheme').onclick=()=>setTheme((document.documentElement.getAttribute('data-theme')||'light')==='dark'?'light':'dark');
+(function(){let s=null;try{s=localStorage.getItem('sical_scmtr_theme');}catch(e){}
+  const pd=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;setTheme(s||(pd?'dark':'light'));})();
+
+/* ---- sidebar (auto-hide / pin) ---- */
+const isMobile=()=>window.matchMedia('(max-width:860px)').matches;
+function setCollapsed(c){
+  document.body.classList.toggle('sb-collapsed',c);
+  $('sbPinIc').textContent=c?'📍':'📌';
+  $('sbPinTx').textContent=c?'Pin menu open':'Auto-hide menu';
+  try{localStorage.setItem('sical_sb',c?'collapsed':'open');}catch(e){}
+}
+$('menuBtn').onclick=()=>{
+  if(isMobile())document.body.classList.toggle('sb-open');
+  else setCollapsed(!document.body.classList.contains('sb-collapsed'));
+};
+$('sbPin').onclick=()=>setCollapsed(!document.body.classList.contains('sb-collapsed'));
+$('sbBackdrop').onclick=()=>document.body.classList.remove('sb-open');
+(function(){let s=null;try{s=localStorage.getItem('sical_sb');}catch(e){}setCollapsed(s==='collapsed');})();
+
+/* ---- navigation ---- */
+function go(p){
+  PAGE=p;
+  document.querySelectorAll('.page').forEach(s=>s.classList.toggle('active',s.id==='pg-'+p));
+  document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));
+  $('pgTitle').textContent=PAGES[p].t;$('pgSub').textContent=PAGES[p].s;
+  $('filterBar').classList.toggle('hide',p==='upload');
+  document.body.classList.remove('sb-open');
+  window.scrollTo({top:0});
+  if(p!=='upload'&&ALL.length)render();
+}
+document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);});
+$('errTabs').onclick=e=>{
+  const b=e.target.closest('.subtab');if(!b)return;
+  ERRTAB=b.dataset.tab;
+  document.querySelectorAll('#errTabs .subtab').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('#pg-errors .subpane').forEach(x=>x.classList.toggle('on',x.id==='tab-'+ERRTAB));
+};
+
+/* ---- filters ---- */
 const chaKey=x=>(x.cha||'').replace(/\s+/g,' ').trim().toUpperCase()||'(BLANK CHA)';
 const chaMatch=x=>ST.cha==='ALL'||chaKey(x)===ST.cha;
+const locMatch=x=>ST.loc==='ALL'||x.loc===ST.loc;
 const baseAll=()=>ST.view==='all'?ALL:LATEST;
 const chaLabel=()=>ST.cha==='ALL'?'All CHAs':ST.cha;
 function chaRows(recs){
@@ -243,83 +705,357 @@ function chaRows(recs){
   recs.forEach(x=>{const k=chaKey(x);let e=m.get(k);if(!e){e=Object.assign({name:k},emptyC());m.set(k,e);}e.total++;e[x.b]++;});
   return[...m.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
 }
-
-const fileIn=$('file'),drop=$('drop');
-fileIn.addEventListener('change',e=>e.target.files[0]&&load(e.target.files[0]));
-drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='#2563eb';});
-drop.addEventListener('dragleave',e=>{e.preventDefault();drop.style.borderColor='#cbd5e1';});
-drop.addEventListener('drop',e=>{e.preventDefault();drop.style.borderColor='#cbd5e1';e.dataTransfer.files[0]&&load(e.dataTransfer.files[0]);});
-
-function loc(n){const u=n.toUpperCase();if(u.includes('CHENNAI')||u.includes('CHN'))return'Chennai';if(u.includes('TUTICORIN')||u.includes('TUT'))return'Tuticorin';if(u.includes('VIZAG'))return'Vizag';return n.replace(/\.[^.]+$/,'');}
-function load(file){
-  $('msg').textContent='Reading '+file.name+' …';
-  const rd=new FileReader();
-  rd.onload=e=>{
-    const text=e.target.result;
-    $('msg').textContent='Analysing …';
-    setTimeout(()=>{
-      const hi=text.search(/^[ \t]*(CONT_NO|SHIPPING_BILL_NO)/mi);
-      const pre=hi>0?text.slice(0,hi):'';
-      const f=pre.match(/From Date:\s*,?\s*'?([^'\r\n,]+)/i),t=pre.match(/To Date:\s*,?\s*'?([^'\r\n,]+)/i);
-      META={loc:loc(file.name),from:f?f[1]:'',to:t?t[1]:'',file:file.name};
-      const res=Papa.parse(hi>0?text.slice(hi):text,{header:true,skipEmptyLines:true});
-      ALL=buildRecs(res.data);LATEST=latestOf(ALL);
-      $('msg').textContent='Loaded '+fmt(ALL.length)+' filings from '+file.name+'. Click to load another file.';
-      init();
-    },30);
-  };
-  rd.readAsText(file);
-}
-function init(){
-  const types=[...new Set(ALL.map(x=>x.type))];
-  const all=[...new Set(CORE.concat(types))];
-  $('fType').innerHTML='<option value="ALL">All message types</option>'+all.map(t=>`<option>${esc(t)}</option>`).join('');
-  $('rMsg').innerHTML='<option value="SCM">SCMTR types (SF, SFCN, ASR, DP, DT, AT, AR)</option><option value="ALL">All message names in list</option>'+Object.keys(ERRDB).map(m=>`<option>${esc(m)}</option>`).join('');$('rMsg').value='SCM';
-  const cm=new Map();ALL.forEach(x=>{const k=chaKey(x);cm.set(k,(cm.get(k)||0)+1);});
+function refreshChaDropdown(){
+  const cm=new Map();ALL.filter(locMatch).forEach(x=>{const k=chaKey(x);cm.set(k,(cm.get(k)||0)+1);});
+  if(ST.cha!=='ALL'&&!cm.has(ST.cha))ST.cha='ALL';
   $('fCha').innerHTML='<option value="ALL">All CHAs ('+fmt(cm.size)+')</option>'+[...cm.keys()].sort((a,b)=>a.localeCompare(b)).map(k=>`<option value="${esc(k)}">${esc(k)} (${fmt(cm.get(k))})</option>`).join('');
-  ST.type='ALL';ST.view='all';ST.cha='ALL';$('vAll').className='on';$('vLat').className='';
-  $('dash').style.display='block';render();
+  $('fCha').value=ST.cha;
 }
 $('vAll').onclick=()=>{ST.view='all';$('vAll').className='on';$('vLat').className='';render();};
 $('vLat').onclick=()=>{ST.view='latest';$('vLat').className='on';$('vAll').className='';render();};
+$('fLoc').onchange=e=>{ST.loc=e.target.value;refreshChaDropdown();render();};
 $('fType').onchange=e=>{ST.type=e.target.value;render();};
 $('fCha').onchange=e=>{ST.cha=e.target.value;render();};
 $('rMsg').onchange=$('rSeen').onchange=()=>renderRef();$('rQ').oninput=()=>renderRef();
 $('dCat').onchange=renderDetail;$('dQ').oninput=renderDetail;
+$('eSort').onchange=()=>renderErrReport();$('eQ').oninput=()=>renderErrReport();
 
-function render(){
-  const baseV=baseAll(),base=ST.cha==='ALL'?baseV:baseV.filter(chaMatch);
-  CUR=ST.type==='ALL'?base:base.filter(x=>x.type===ST.type);
-  const aBase=agg(base),A=agg(CUR);
-  $('banner').textContent=`SICAL CFS Location: ${META.loc} — SCMTR Status Report`+(META.from?` | Period: ${META.from} → ${META.to}`:'')+` | View: ${ST.view==='all'?'All filings (every submission)':'Latest status per Type + Container + SB'}`+(ST.cha!=='ALL'?` | CHA: ${ST.cha}`:'');
-  renderCha(ST.type==='ALL'?baseV:baseV.filter(x=>x.type===ST.type));
-  const T=A.t,k=(l,v,d,c)=>`<div class="kpi" style="border-top-color:${c}"><div class="l" style="color:${c}">${l}</div><div class="v" style="color:${c}">${fmt(v)}</div><div class="d">${d}</div></div>`;
-  let h=k('Total Filings',T.total,`${fmt(A.conts.size)} containers · ${fmt(A.sbs.size)} shipping bills`,'#1e293b')
-   +k('Approved / Successful',T.A,pct(T.A,T.total)+' of filings','#15803d')
-   +k('Pending Approval',T.PA,'ACK 00 — awaiting officer approval','#7c3aed')
-   +k('Pending Validation',T.PV,'System validation / processing','#2563eb')
-   +k('Rejected',T.R,pct(T.R,T.total)+' of filings','#dc2626');
-  if(T.O)h+=k('Other / Unclassified',T.O,'Review in details','#64748b');
-  if(ST.view==='latest')h+=k('Recovered After Rejection',A.recovered,'Rejected earlier, latest status not rejected','#0f766e');
-  $('kpis').innerHTML=h;
-  renderMatrix(aBase);
-  const rem=[...A.rem.values()].sort((a,b)=>b.n-a.n);
-  $('rmB').innerHTML=rem.length?rem.map(r=>`<tr><td>${esc(r.text)}</td><td><span class="badge b-${r.b}">${BN[r.b]}</span></td><td class="n">${fmt(r.n)}</td><td class="n">${pct(r.n,T.total)}</td><td>${tbadges(r.types)}</td></tr>`).join(''):'<tr><td class="empty" colspan="5">No data</td></tr>';
-  const er=[...A.err.values()].sort((a,b)=>b.n-a.n);
-  $('erB').innerHTML=er.length?er.map(e=>`<tr><td><span class="badge b-R">${esc(e.code)}</span></td><td><code>${esc(e.path)}</code></td><td>${esc(e.desc)}</td><td style="font-size:.75rem;color:var(--mu)">${esc(e.src)}</td><td class="n">${fmt(e.n)}</td><td class="n">${fmt(e.conts.size)}</td><td class="n">${fmt(e.sbs.size)}</td><td>${tbadges(e.types)}</td></tr>`).join(''):'<tr><td class="empty" colspan="8">No rejections in this selection</td></tr>';
-  const sg=[...A.sig.values()].sort((a,b)=>b.n-a.n).slice(0,20);
-  $('sgB').innerHTML=sg.length?sg.map(s=>`<tr><td>${s.sg.split(' + ').map(c=>`<span class="badge b-R">${esc(c)}</span>`).join(' + ')}</td><td>${tbadges(s.types)}</td><td class="n">${fmt(s.n)}</td><td class="n">${fmt(s.conts.size)}</td></tr>`).join(''):'<tr><td class="empty" colspan="4">No rejections in this selection</td></tr>';
-  const ref=Math.max(0,...ALL.map(x=>x.ackT||x.fcT)),ag=ageing(CUR,ref);
-  $('ageRef').textContent='Relative to latest timestamp in report: '+(ref?new Date(ref).toLocaleString('en-IN'):'n/a');
-  $('agB').innerHTML=ag.map(a=>`<tr><td>${a.l}</td><td class="n">${fmt(a.PA)}</td><td class="n">${fmt(a.PV)}</td></tr>`).join('');
-  LA=A;renderRef();renderDetail();
+/* ---- file loading ---- */
+function detectLoc(n){
+  const u=n.toUpperCase();
+  if(u.includes('CHENNAI')||u.includes('CHN')||u.includes('MAA'))return'Chennai';
+  if(u.includes('TUTICORIN')||u.includes('TUT'))return'Tuticorin';
+  if(u.includes('VIZAG')||u.includes('VISAKHA')||u.includes('VTZ')||u.includes('VZG')||u.includes('VIZ'))return'Vizag';
+  return n.replace(/\.[^.]+$/,'');
 }
+function readText(file){
+  return new Promise((res,rej)=>{
+    const ext=file.name.split('.').pop().toLowerCase(),rd=new FileReader();
+    rd.onerror=()=>rej(rd.error||new Error('read error'));
+    if(ext==='xlsx'||ext==='xls'){
+      rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array'});res(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]));}catch(err){rej(err);}};
+      rd.readAsArrayBuffer(file);
+    }else{rd.onload=e=>res(e.target.result);rd.readAsText(file);}
+  });
+}
+async function parseSingleFile(file,forced){
+  let text=await readText(file);
+  text=text.replace(/^\uFEFF/,'');
+  let hi=-1;const re=/^.*$/gm;let m;
+  while((m=re.exec(text))){
+    if(m.index>30000)break;
+    if(m[0].length===0){re.lastIndex++;continue;}
+    if(/SCMTR_TYPE/.test(m[0])&&/(CONT_NO|SHIPPING_BILL_NO)/.test(m[0])){hi=m.index;break;}
+  }
+  if(hi<0)hi=text.search(/^[ \t]*(CONT_NO|SHIPPING_BILL_NO)/mi);
+  if(hi<0)throw new Error('Header row (SCMTR_TYPE, CONT_NO …) not found in '+file.name);
+  const pre=hi>0?text.slice(0,hi):'';
+  const f=pre.match(/From Date:\s*,?\s*'?([^'\r\n,]+)/i),t=pre.match(/To Date:\s*,?\s*'?([^'\r\n,]+)/i);
+  const locName=forced||detectLoc(file.name);
+  const res=Papa.parse(text.slice(hi),{header:true,skipEmptyLines:true,transformHeader:h=>String(h||'').trim()});
+  const recs=buildRecs(res.data,locName);
+  return{locName,recs,meta:{loc:locName,from:f?f[1].trim():'',to:t?t[1].trim():'',file:file.name}};
+}
+function setMsg(t,cls){const m=$('msg');m.textContent=t;m.className='up-msg'+(cls?' '+cls:'');}
+async function loadFiles(list,forced){
+  const files=[...list];if(!files.length)return;
+  setMsg(`Reading ${files.length} file(s) …`);
+  await new Promise(r=>setTimeout(r,30));
+  const errs=[];let ok=0;
+  for(let i=0;i<files.length;i++){
+    try{const r=await parseSingleFile(files[i],i===0?forced:null);STORE.set(r.locName,{recs:r.recs,meta:r.meta});ok++;}
+    catch(e){errs.push(e.message||String(e));}
+  }
+  rebuild();
+  if(ok){setMsg(`Loaded ${fmt(ALL.length)} total filings across ${orderedLocs().length} location(s): ${orderedLocs().join(', ')}.`+(errs.length?` ⚠ ${errs.join(' | ')}`:' Drop more files to add / update a location.'),errs.length?'err':'ok');toast(`${ok} file(s) loaded`);}
+  else setMsg('⚠ '+errs.join(' | '),'err');
+}
+function rebuild(){
+  ALL=orderedLocs().flatMap(l=>STORE.get(l).recs);
+  LATEST=latestOf(ALL);
+  document.body.classList.toggle('has-data',ALL.length>0);
+  renderUploadCards();renderSbLocs();
+  if(!ALL.length){setMsg('No files loaded yet. Drop the SCMTR Status Report files above, or use the location cards below.');return;}
+  initFilters();render();
+}
+function resetAll(){STORE.clear();rebuild();toast('All location files cleared');}
+$('clearBtn').onclick=resetAll;
+
+const fileIn=$('file'),drop=$('drop');
+$('selectBtn').onclick=e=>{e.stopPropagation();fileIn.value='';fileIn.click();};
+drop.onclick=e=>{if(e.target.closest('button'))return;fileIn.value='';fileIn.click();};
+fileIn.onchange=e=>{if(e.target.files&&e.target.files.length)loadFiles(e.target.files);};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('dragover');};
+drop.ondragleave=e=>{e.preventDefault();drop.classList.remove('dragover');};
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('dragover');if(e.dataTransfer.files.length)loadFiles(e.dataTransfer.files);};
+
+let pendingLoc=null;
+const fileLoc=$('fileLoc'),cards=$('upCards');
+fileLoc.onchange=e=>{if(e.target.files&&e.target.files.length)loadFiles(e.target.files,pendingLoc);};
+cards.onclick=e=>{
+  const rm=e.target.closest('[data-remove]');
+  if(rm){e.stopPropagation();STORE.delete(rm.dataset.remove);rebuild();toast(rm.dataset.remove+' removed');return;}
+  const dz=e.target.closest('.dz');if(!dz)return;
+  pendingLoc=dz.dataset.loc;fileLoc.value='';fileLoc.click();
+};
+cards.ondragover=e=>{const dz=e.target.closest('.dz');if(dz){e.preventDefault();dz.classList.add('dragover');}};
+cards.ondragleave=e=>{const dz=e.target.closest('.dz');if(dz)dz.classList.remove('dragover');};
+cards.ondrop=e=>{const dz=e.target.closest('.dz');if(!dz)return;e.preventDefault();dz.classList.remove('dragover');if(e.dataTransfer.files.length)loadFiles(e.dataTransfer.files,dz.dataset.loc);};
+
+function renderUploadCards(){
+  const names=CORE_LOCS.concat([...STORE.keys()].filter(k=>!CORE_LOCS.includes(k)));
+  cards.innerHTML=names.map(l=>{
+    const e=STORE.get(l);
+    const fails=e?e.recs.filter(r=>r.fail).length:0,fsb=e?new Set(e.recs.filter(r=>r.fail&&r.sb).map(r=>r.sb)).size:0;
+    return`<div class="loc-card ${e?'loaded':''}">
+      <div class="lc-head"><div class="lc-name">${esc(l)}<span class="port-tag">${esc(LOC_PORT[l]||'Custom location')}</span></div><span class="status-pill ${e?'ready':''}">${e?fmt(e.recs.length)+' filings':'Awaiting file'}</span></div>
+      <div class="dz" data-loc="${esc(l)}"><p>Drop ${esc(l)} SCMTR CSV / Excel here</p><span>or click to browse${LOC_CODE[l]?` (e.g., ${LOC_CODE[l]}_SCMTR Status Report.csv)`:''}</span></div>
+      ${e?`<div class="fmeta"><div><span class="fn">${esc(e.meta.file)}</span><button class="link-btn" data-remove="${esc(l)}">Remove</button></div>
+        <div><span>Period</span><b>${esc(e.meta.from||'—')} → ${esc(e.meta.to||'—')}</b></div>
+        <div><span>Failed filings / SBs</span><b style="color:var(--rj)">${fmt(fails)} / ${fmt(fsb)}</b></div></div>`:''}
+    </div>`;
+  }).join('');
+}
+function renderSbLocs(){
+  const names=CORE_LOCS.concat([...STORE.keys()].filter(k=>!CORE_LOCS.includes(k)));
+  $('sbLocs').innerHTML=names.map(l=>`<div class="sb-loc ${STORE.has(l)?'on':''}" title="${esc(l)}${STORE.has(l)?': '+fmt(STORE.get(l).recs.length)+' filings':': not loaded'}"><i></i><span class="code">${esc(LOC_CODE[l]||l.slice(0,3).toUpperCase())}</span><span class="nm">${esc(l)}${STORE.has(l)?' · '+fmt(STORE.get(l).recs.length):''}</span></div>`).join('');
+}
+function initFilters(){
+  const ol=orderedLocs();
+  $('fLoc').innerHTML=`<option value="ALL">All Locations (${ol.length})</option>`+ol.map(l=>`<option value="${esc(l)}">${esc(l)} (${fmt(STORE.get(l).recs.length)})</option>`).join('');
+  const all=[...new Set(CORE.concat(ALL.map(x=>x.type)))];
+  $('fType').innerHTML='<option value="ALL">All message types</option>'+all.map(t=>`<option>${esc(t)}</option>`).join('');
+  $('rMsg').innerHTML='<option value="SCM">SCMTR types (SF, SFCN, ASR, DP, DT, AT, AR)</option><option value="ALL">All message names in list</option>'+Object.keys(ERRDB).map(m=>`<option>${esc(m)}</option>`).join('');$('rMsg').value='SCM';
+  ST={view:'all',loc:'ALL',type:'ALL',cha:'ALL'};$('vAll').className='on';$('vLat').className='';
+  refreshChaDropdown();
+}
+
+function getPeriodText(){
+  const metas=(ST.loc==='ALL'?[...STORE.keys()]:[ST.loc]).map(l=>STORE.get(l)&&STORE.get(l).meta).filter(Boolean);
+  const froms=metas.map(m=>m.from).filter(Boolean),tos=metas.map(m=>m.to).filter(Boolean);
+  if(!froms.length)return'';
+  const uf=[...new Set(froms)],ut=[...new Set(tos)];
+  if(uf.length===1&&ut.length===1)return` | Period: ${uf[0]} → ${ut[0]}`;
+  return` | Periods: ${metas.map(m=>`${m.loc} (${m.from}→${m.to})`).join(', ')}`;
+}
+
+/* ---- central render ---- */
+let BASE=[],AB=null,AL=null,BLOC=[];
+function render(){
+  if(!ALL.length)return;
+  const baseV=baseAll();
+  const forLoc=baseV.filter(x=>chaMatch(x)&&(ST.type==='ALL'||x.type===ST.type));
+  BLOC=ST.loc==='ALL'?baseV:baseV.filter(locMatch);
+  BASE=ST.cha==='ALL'?BLOC:BLOC.filter(chaMatch);
+  CUR=ST.type==='ALL'?BASE:BASE.filter(x=>x.type===ST.type);
+  AL=agg(forLoc);AB=agg(BASE);LA=agg(CUR);
+  const ol=orderedLocs();
+  $('banner').textContent=`SICAL CFS Location: ${ST.loc==='ALL'?`All Loaded Locations (${ol.join(', ')})`:ST.loc} — SCMTR Status Report`+getPeriodText()+` | View: ${ST.view==='all'?'All filings (every submission)':'Latest status per Location + Type + Container + SB'}`+(ST.cha!=='ALL'?` | CHA: ${ST.cha}`:'')+(ST.type!=='ALL'?` | Type: ${ST.type}`:'');
+  const EA=errAgg(BASE);
+  const nc=$('navErrCnt');nc.textContent=fmt(EA.K.fail);nc.classList.toggle('on',EA.K.fail>0);
+  if(PAGE==='dash')renderDash();
+  else if(PAGE==='summary')renderSummary();
+  else if(PAGE==='errors')renderErrors(EA);
+}
+
+/* ================= DASHBOARD ================= */
+const isDark=()=>document.documentElement.getAttribute('data-theme')==='dark';
+function animateNumbers(){
+  document.querySelectorAll('.kpi .v[data-target]').forEach(el=>{
+    const target=Number(el.getAttribute('data-target'))||0,start=performance.now();
+    (function step(now){const p=Math.min(1,(now-start)/480),e=1-Math.pow(1-p,3);el.textContent=fmt(Math.round(target*e));if(p<1)requestAnimationFrame(step);})(start);
+  });
+}
+const kpi=(l,v,d,c)=>`<div class="kpi" style="border-top-color:${c}"><div class="l" style="color:${c}">${l}</div><div class="v" style="color:${c}" data-target="${v}">${fmt(v)}</div><div class="d">${d}</div></div>`;
+function donut(c){
+  const R=62,C=2*Math.PI*R;let off=0;
+  const segs=BK.map(b=>{const v=c[b[0]];if(!v||!c.total)return'';const len=v/c.total*C;
+    const s=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${b[2]}" stroke-width="22" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"><title>${b[1]}: ${fmt(v)}</title></circle>`;off+=len;return s;}).join('');
+  return`<svg viewBox="0 0 160 160" class="donut"><circle r="${R}" cx="80" cy="80" fill="none" stroke="var(--th-bg)" stroke-width="22"/>${segs}<text x="80" y="78" text-anchor="middle" class="dn-v">${fmt(c.total)}</text><text x="80" y="95" text-anchor="middle" class="dn-l">filings</text></svg>`;
+}
+const stackBar=c=>`<div class="stack">${c.total?BK.map(b=>`<i title="${b[1]}: ${fmt(c[b[0]])}" style="width:${c[b[0]]/c.total*100}%;background:${b[2]}"></i>`).join(''):''}</div>`;
+function renderDash(){
+  const T=LA.t;
+  let h=kpi('Total Filings',T.total,`${fmt(LA.conts.size)} containers · ${fmt(LA.sbs.size)} shipping bills`,isDark()?'#94a3b8':'#1e293b')
+   +kpi('Approved / Successful',T.A,pct(T.A,T.total)+' of filings',isDark()?'#4ade80':'#15803d')
+   +kpi('Pending Approval',T.PA,'ACK 00 — awaiting officer approval',isDark()?'#a78bfa':'#7c3aed')
+   +kpi('Pending Validation',T.PV,'System validation / processing',isDark()?'#60a5fa':'#2563eb')
+   +kpi('Rejected',T.R,pct(T.R,T.total)+' of filings',isDark()?'#f87171':'#dc2626');
+  if(T.O)h+=kpi('Other / Unclassified',T.O,'Review in Summary → Filing Details',isDark()?'#94a3b8':'#64748b');
+  if(ST.view==='latest')h+=kpi('Recovered After Rejection',LA.recovered,'Rejected earlier, latest status not rejected',isDark()?'#2dd4bf':'#0f766e');
+  $('kpis').innerHTML=h;animateNumbers();
+
+  $('dStatus').innerHTML=donut(T)+`<div class="legend">${BK.map(b=>`<div><i style="background:${b[2]}"></i>${b[1]}<span class="p">${pct(T[b[0]],T.total)}</span><b>${fmt(T[b[0]])}</b></div>`).join('')}</div>`;
+
+  const types=CORE.concat(Object.keys(LA.types).filter(t=>!CORE.includes(t))).filter(t=>LA.types[t]&&LA.types[t].total);
+  $('dTypes').innerHTML=types.length?types.map(t=>{const c=LA.types[t];return`<div class="bar-row"><div class="bar-name"><span class="badge mt">${esc(t)}</span></div>${stackBar(c)}<div class="bar-num">${fmt(c.total)} · ${pct(c.A,c.total)} ok</div></div>`;}).join(''):'<div class="empty">No data</div>';
+  $('dLegend').innerHTML=BK.map(b=>`<span style="display:inline-flex;align-items:center;gap:.3rem;margin-right:.9rem"><i style="width:9px;height:9px;border-radius:2px;background:${b[2]};display:inline-block"></i>${b[1]}</span>`).join('');
+
+  const ol=orderedLocs();
+  $('dLocs').innerHTML=ol.map(l=>{const c=AL.locs[l]||emptyLocStat();return`<div class="bar-row click" data-loc="${esc(l)}"><div class="bar-name"><span class="badge loc-badge">${esc(l)}</span></div>${stackBar(c)}<div class="bar-num">${fmt(c.total)} · ${pct(c.A,c.total)} ok</div></div>`;}).join('');
+
+  const er=[...LA.err.values()].sort((a,b)=>b.n-a.n).slice(0,8),mx=er.length?er[0].n:1;
+  $('dErrs').innerHTML=er.length?er.map(e=>`<div class="bar-row wide rjrow" title="${esc(e.desc)}"><div class="bar-name"><span class="badge b-R">${esc(e.code)}</span> <span style="color:var(--mu);font-weight:500;font-size:.72rem">${esc(e.desc.slice(0,22))}${e.desc.length>22?'…':''}</span></div><div class="hbar"><i style="width:${e.n/mx*100}%"></i></div><div class="bar-num">${fmt(e.n)} · <b class="rj">${pct(e.n,T.R)}</b></div></div>`).join(''):'<div class="empty">No rejections in this selection 🎉</div>';
+
+  const cr=chaRows(ST.type==='ALL'?BLOC:BLOC.filter(x=>x.type===ST.type)).filter(c=>c.R>0).sort((a,b)=>b.R-a.R).slice(0,8),cm=cr.length?cr[0].R:1;
+  $('dCha').innerHTML=cr.length?cr.map(c=>`<div class="bar-row wide rjrow click" data-cha="${esc(c.name)}" title="${esc(c.name)}"><div class="bar-name">${esc(c.name)}</div><div class="hbar"><i style="width:${c.R/cm*100}%"></i></div><div class="bar-num">${fmt(c.R)} / ${fmt(c.total)} · <b class="rj">${pct(c.R,c.total)}</b></div></div>`).join(''):'<div class="empty">No rejected filings</div>';
+
+  const allCha=chaRows(ST.type==='ALL'?BLOC:BLOC.filter(x=>x.type===ST.type));
+  const ok=allCha.filter(c=>c.A>0).sort((a,b)=>b.A-a.A||(b.A/b.total)-(a.A/a.total)).slice(0,8),om=ok.length?ok[0].A:1;
+  $('dChaOk').innerHTML=ok.length?ok.map(c=>`<div class="bar-row wide okrow click" data-cha="${esc(c.name)}" title="${esc(c.name)}"><div class="bar-name">${esc(c.name)}</div><div class="hbar"><i style="width:${c.A/om*100}%;background:#16a34a"></i></div><div class="bar-num">${fmt(c.A)} / ${fmt(c.total)} · <b>${pct(c.A,c.total)}</b></div></div>`).join(''):'<div class="empty">No approved filings</div>';
+  const ref=Math.max(0,...CUR.map(x=>x.ackT||x.fcT)),ag=ageing(CUR,ref),am=Math.max(1,...ag.map(a=>a.PA+a.PV));
+  $('dAgeRef').textContent=ref?'vs '+new Date(ref).toLocaleString('en-IN'):'';
+  $('dAge').innerHTML=ag.map(a=>`<div class="bar-row"><div class="bar-name">${a.l}</div><div class="stack"><i style="width:${a.PA/am*100}%;background:#7c3aed" title="Pending Approval: ${a.PA}"></i><i style="width:${a.PV/am*100}%;background:#2563eb" title="Pending Validation: ${a.PV}"></i></div><div class="bar-num">${fmt(a.PA)} PA · ${fmt(a.PV)} PV</div></div>`).join('')+`<div class="mini-note">PA = Pending Approval (purple) · PV = Pending Validation (blue)</div>`;
+}
+$('dLocs').onclick=e=>{const r=e.target.closest('[data-loc]');if(!r||!STORE.has(r.dataset.loc))return;ST.loc=ST.loc===r.dataset.loc?'ALL':r.dataset.loc;$('fLoc').value=ST.loc;refreshChaDropdown();render();};
+$('dChaOk').onclick=$('dCha').onclick=e=>{const r=e.target.closest('[data-cha]');if(!r)return;ST.cha=ST.cha===r.dataset.cha?'ALL':r.dataset.cha;$('fCha').value=ST.cha;render();};
+
+/* ================= SUMMARY ================= */
+function renderSummary(){
+  renderLocMatrix(AL);
+  renderCha(ST.type==='ALL'?BLOC:BLOC.filter(x=>x.type===ST.type));
+  renderMatrix(AB);
+  const T=LA.t;
+  const rem=[...LA.rem.values()].sort((a,b)=>b.n-a.n);
+  $('rmB').innerHTML=rem.length?rem.map(r=>`<tr><td>${esc(r.text)}</td><td><span class="badge b-${r.b}">${BN[r.b]}</span></td><td class="n">${fmt(r.n)}</td><td class="n">${pct(r.n,T.total)}</td><td>${tbadges(r.types)}</td></tr>`).join(''):'<tr><td class="empty" colspan="5">No data</td></tr>';
+  const ref=Math.max(0,...CUR.map(x=>x.ackT||x.fcT)),ag=ageing(CUR,ref);
+  $('ageRef').textContent='Relative to latest timestamp in selection: '+(ref?new Date(ref).toLocaleString('en-IN'):'n/a');
+  $('agB').innerHTML=ag.map(a=>`<tr><td>${a.l}</td><td class="n">${fmt(a.PA)}</td><td class="n">${fmt(a.PV)}</td></tr>`).join('');
+  renderDetail();
+}
+function renderLocMatrix(A){
+  const locs=CORE_LOCS.concat(Object.keys(A.locs).filter(l=>!CORE_LOCS.includes(l)));
+  $('locRef').textContent='Click a location row to filter'+(ST.loc!=='ALL'?' · click again to show all':'');
+  $('lcH').innerHTML=`<tr><th rowspan="2">CFS Location</th><th class="n" rowspan="2">Shipping Bills</th><th class="n" rowspan="2">Containers</th><th class="n" rowspan="2">Total Filings</th><th class="grp bl" colspan="2" style="color:#0284c7">SF Messages</th><th class="grp bl" colspan="2" style="color:#0d9488">ASR Messages</th><th class="n bl" rowspan="2" style="color:#8b5cf6">Pending Approval</th><th class="n" rowspan="2" style="color:#3b82f6">Pending Validation</th><th class="n" rowspan="2">Success %</th><th rowspan="2">Distribution</th></tr><tr><th class="n bl" style="color:#16a34a">Approved</th><th class="n" style="color:#ef4444">Rejected</th><th class="n bl" style="color:#16a34a">Approved</th><th class="n" style="color:#ef4444">Rejected</th></tr>`;
+  const row=(name,c,cls)=>{
+    const loaded=cls||STORE.has(name);
+    const sel=!cls&&name===ST.loc?'cha-selected':'';
+    const label=cls?name:`<span class="badge loc-badge">${esc(name)}</span>${!loaded?' <small style="color:var(--mu);font-size:.72rem">(not uploaded)</small>':''}`;
+    return`<tr ${!cls?`data-loc="${esc(name)}"`:''} class="${cls||''} ${sel}" style="${!cls?'cursor:pointer'+(!loaded?';opacity:.55':''):''}"><td>${label}</td><td class="n"><strong>${fmt(c.sbs.size)}</strong></td><td class="n"><strong>${fmt(c.conts.size)}</strong></td><td class="n">${fmt(c.total)}</td><td class="n bl" style="color:#16a34a">${fmt(c.sfA)}</td><td class="n" style="color:#ef4444">${fmt(c.sfR)}</td><td class="n bl" style="color:#16a34a">${fmt(c.asrA)}</td><td class="n" style="color:#ef4444">${fmt(c.asrR)}</td><td class="n bl" style="color:#8b5cf6">${fmt(c.PA)}</td><td class="n" style="color:#3b82f6">${fmt(c.PV)}</td><td class="n">${pct(c.A,c.total)}</td><td>${stackBar(c)}</td></tr>`;
+  };
+  const tot={total:A.t.total,A:A.t.A,PA:A.t.PA,PV:A.t.PV,R:A.t.R,O:A.t.O,sfA:A.sfA,sfR:A.sfR,asrA:A.asrA,asrR:A.asrR,sbs:A.sbs,conts:A.conts};
+  $('lcB').innerHTML=locs.map(l=>row(l,A.locs[l]||emptyLocStat())).join('')+row('TOTAL (ALL LOCATIONS)',tot,'tot');
+}
+$('lcB').onclick=e=>{const tr=e.target.closest('tr[data-loc]');if(!tr)return;const k=tr.dataset.loc;if(!STORE.has(k))return;ST.loc=ST.loc===k?'ALL':k;$('fLoc').value=ST.loc;refreshChaDropdown();render();};
 function renderCha(recs){
   const rows=chaRows(recs);
-  $('chaRef').textContent=`${fmt(rows.length)} CHAs in the selected view / message type · click a row to filter`+(ST.cha!=='ALL'?' · click again to clear':'');
-  $('chaB').innerHTML=rows.map(c=>`<tr data-cha="${esc(c.name)}" style="cursor:pointer${c.name===ST.cha?';background:#eff6ff;font-weight:600':''}"><td>${esc(c.name)}</td><td class="n">${fmt(c.total)}</td><td class="n" style="color:#15803d">${fmt(c.A)}</td><td class="n" style="color:#7c3aed">${fmt(c.PA)}</td><td class="n" style="color:#2563eb">${fmt(c.PV)}</td><td class="n" style="color:#dc2626">${fmt(c.R)}</td><td class="n">${fmt(c.O)}</td><td class="n">${pct(c.A,c.total)}</td></tr>`).join('')||'<tr><td class="empty" colspan="8">No data</td></tr>';
+  $('chaRef').textContent=`${fmt(rows.length)} CHAs in the selected location / view / message type · click a row to filter`+(ST.cha!=='ALL'?' · click again to clear':'');
+  $('chaB').innerHTML=rows.map(c=>`<tr data-cha="${esc(c.name)}" class="${c.name===ST.cha?'cha-selected':''}" style="cursor:pointer"><td>${esc(c.name)}</td><td class="n">${fmt(c.total)}</td><td class="n" style="color:#16a34a">${fmt(c.A)}</td><td class="n" style="color:#8b5cf6">${fmt(c.PA)}</td><td class="n" style="color:#3b82f6">${fmt(c.PV)}</td><td class="n" style="color:#ef4444">${fmt(c.R)}</td><td class="n">${fmt(c.O)}</td><td class="n">${pct(c.A,c.total)}</td></tr>`).join('');
 }
-$('chaB').onclick=e=>{const tr=e.target.closest('tr[data-cha]');if(!tr)return;const k=tr.getAttribute('data-cha');ST.cha=ST.cha===k?'ALL':k;$('fCha').value=ST.cha;render();};
+$('chaB').onclick=e=>{const tr=e.target.closest('tr[data-cha]');if(!tr)return;const k=tr.dataset.cha;ST.cha=ST.cha===k?'ALL':k;$('fCha').value=ST.cha;render();};
+function renderMatrix(A){
+  const types=CORE.concat(Object.keys(A.types).filter(t=>!CORE.includes(t))),showO=A.t.O>0;
+  $('mxH').innerHTML=`<tr><th>Message Type</th><th class="n">Total Filings</th><th class="n" style="color:#16a34a">Approved / Successful</th><th class="n" style="color:#8b5cf6">Pending Approval</th><th class="n" style="color:#3b82f6">Pending Validation</th><th class="n" style="color:#ef4444">Rejected</th>${showO?'<th class="n">Other</th>':''}<th class="n">Success %</th><th>Distribution</th></tr>`;
+  const row=(name,c,cls)=>`<tr class="${cls||''}"><td>${cls?name:`<span class="badge mt">${esc(name)}</span>`}</td><td class="n">${fmt(c.total)}</td><td class="n" style="color:#16a34a">${fmt(c.A)}</td><td class="n" style="color:#8b5cf6">${fmt(c.PA)}</td><td class="n" style="color:#3b82f6">${fmt(c.PV)}</td><td class="n" style="color:#ef4444">${fmt(c.R)}</td>${showO?`<td class="n">${fmt(c.O)}</td>`:''}<td class="n">${pct(c.A,c.total)}</td><td>${stackBar(c)}</td></tr>`;
+  $('mxB').innerHTML=types.map(t=>row(t,A.types[t]||emptyC())).join('')+row('TOTAL',A.t,'tot');
+}
+function renderDetail(){
+  const cat=$('dCat').value,q=$('dQ').value.trim().toLowerCase();
+  let r=CUR.filter(x=>(cat==='ALL'||x.b===cat)&&(!q||(x.loc+' '+x.cont+' '+x.sb+' '+x.cha+' '+x.job+' '+x.remark+' '+x.codes.map(c=>c.code).join(' ')).toLowerCase().includes(q)));
+  r=r.slice().sort((a,b)=>b.t-a.t);
+  $('dCount').textContent=`${fmt(r.length)} matching — showing first ${fmt(Math.min(r.length,300))}`;
+  $('dtB').innerHTML=r.slice(0,300).map(x=>`<tr><td><span class="badge loc-badge">${esc(x.loc)}</span></td><td><span class="badge mt">${esc(x.type)}</span></td><td>${esc(x.cont)}</td><td>${esc(x.sb)}</td><td>${esc(x.cha)}</td><td>${esc(x.job)}</td><td>${esc(x.fc)}</td><td>${esc(x.ack)}</td><td><span class="badge b-${x.b}">${esc(x.sub)}</span></td><td>${[...new Set(x.codes.map(c=>c.code))].map(c=>`<span class="badge b-R">${esc(c)}</span>`).join(' ')}</td><td style="max-width:420px;font-size:.78rem">${esc(x.remark.slice(0,180))}</td></tr>`).join('')||'<tr><td class="empty" colspan="11">No matching filings</td></tr>';
+}
+
+/* ================= ERROR SUMMARY ================= */
+function renderErrors(EA){
+  const K=EA.K;
+  $('ekpis').innerHTML=
+    kpi('Total Rows Processed',K.rows,`${fmt(EA.totSB)} Total SBs`,isDark()?'#94a3b8':'#1e293b')
+   +kpi('Acknowledged (00)',K.ok,`${fmt(EA.okSB)} Approved SBs · ${pct(K.ok,K.rows)} pass rate`,isDark()?'#4ade80':'#15803d')
+   +kpi('Failed Filings (Y)',K.fail,`${fmt(EA.failSB)} Failed SBs · Rejected / B01 / Validation`,isDark()?'#f87171':'#dc2626')
+   +kpi('Unique Failed SBs',EA.failSB,'Distinct Shipping Bills impacted',isDark()?'#38bdf8':'#0369a1')
+   +kpi('Pending (SUBMITTED / P)',K.pend,`${fmt(EA.pendSB)} Pending SBs · awaiting ICEGATE`,isDark()?'#fbbf24':'#b45309')
+   +kpi('Unique Error Codes',EA.rows.length,'Message Type + Error Code',isDark()?'#cbd5e1':'#0f172a');
+  animateNumbers();
+  window.__EA=EA;
+  renderErrReport();
+  /* path-wise analysis, signatures, reference use the full selection (CUR) */
+  const er=[...LA.err.values()].sort((a,b)=>b.n-a.n);
+  $('erB').innerHTML=er.length?er.map(e=>`<tr><td><span class="badge b-R">${esc(e.code)}</span></td><td><code>${esc(e.path)}</code></td><td>${esc(e.desc)}</td><td style="font-size:.75rem;color:var(--mu)">${esc(e.src)}</td><td class="n">${fmt(e.n)}</td><td class="n">${fmt(e.conts.size)}</td><td class="n">${fmt(e.sbs.size)}</td><td>${tbadges(e.types)}</td></tr>`).join(''):'<tr><td class="empty" colspan="8">No rejections in this selection</td></tr>';
+  const sg=[...LA.sig.values()].sort((a,b)=>b.n-a.n).slice(0,20);
+  $('sgB').innerHTML=sg.length?sg.map(s=>`<tr><td>${s.sg.split(' + ').map(c=>`<span class="badge b-R">${esc(c)}</span>`).join(' + ')}</td><td>${tbadges(s.types)}</td><td class="n">${fmt(s.n)}</td><td class="n">${fmt(s.conts.size)}</td></tr>`).join(''):'<tr><td class="empty" colspan="4">No rejections in this selection</td></tr>';
+  renderRef();
+}
+function errRows(){
+  const EA=window.__EA;if(!EA)return[];
+  let rows=EA.rows.map(r=>({...r,sbCount:r.sbs.size}));
+  if(ST.type!=='ALL')rows=rows.filter(r=>r.type===ST.type);
+  const q=$('eQ').value.trim().toLowerCase(),so=$('eSort').value;
+  if(q)rows=rows.filter(r=>r.type.toLowerCase().includes(q)||r.code.toLowerCase().includes(q)||r.desc.toLowerCase().includes(q));
+  if(so==='REPORT')rows.sort((a,b)=>{const ia=PREF_ORDER.indexOf(a.key),ib=PREF_ORDER.indexOf(b.key);if(ia!==-1&&ib!==-1)return ia-ib;if(ia!==-1)return-1;if(ib!==-1)return 1;return b.total-a.total;});
+  else if(so==='COUNT_DESC')rows.sort((a,b)=>b.total-a.total);
+  else if(so==='SB_DESC')rows.sort((a,b)=>b.sbCount-a.sbCount||b.total-a.total);
+  else rows.sort((a,b)=>a.code.localeCompare(b.code)||a.type.localeCompare(b.type));
+  return rows;
+}
+const showLocCols=()=>ST.loc==='ALL'&&orderedLocs().length>1;
+function renderErrReport(){
+  const EA=window.__EA;if(!EA)return;
+  const rows=errRows();EROWS=rows;
+  const ol=orderedLocs(),sl=showLocCols();
+  $('reportTitle').textContent=ST.loc==='ALL'?'Error Summary Report — Consolidated (All Loaded Locations)':`Error Summary Report — ${ST.loc}`;
+  ['copyTableBtn','exportExcelBtn','exportCsvBtn'].forEach(i=>$(i).disabled=!rows.length);
+  const sum={t:0,sb:0,loc:{}};
+  rows.forEach(r=>{sum.t+=r.total;sum.sb+=r.sbCount;ol.forEach(l=>{const b=r.byLoc[l];sum.loc[l]=(sum.loc[l]||0)+(b?b.n:0);});});
+  const lh=sl?ol.map(l=>`<th class="n">${esc(l)} (Filings / SBs)</th>`).join(''):'';
+  const body=rows.map((r,i)=>`<tr><td><span class="badge mt">${esc(r.type)}</span></td><td><span class="badge b-R">${esc(r.code)}</span></td><td>${esc(r.desc)}</td>${sl?ol.map(l=>{const b=r.byLoc[l];return`<td class="n">${fmt(b?b.n:0)} <span style="color:var(--mu);font-size:.75rem">(${fmt(b?b.sbs.size:0)})</span></td>`;}).join(''):''}<td class="n"><span class="badge b-PV">${fmt(r.sbCount)}</span></td><td class="n"><strong>${fmt(r.total)}</strong></td><td class="n"><button class="drill-btn" onclick="openDrill(${i})">View (${fmt(r.total)})</button></td></tr>`).join('');
+  $('errTable').innerHTML=`<table><thead><tr><th>Message Name</th><th>Error Code</th><th>Description</th>${lh}<th class="n">SB Number Count</th><th class="n">Filings (This Report)</th><th class="n">Details</th></tr></thead><tbody>${body||`<tr><td colspan="${6+(sl?ol.length:0)}" class="empty">No matching error rows found.</td></tr>`}</tbody><tfoot><tr><td colspan="3">TOTAL (Distinct Unique Failed SBs: ${fmt(EA.failSB)})</td>${sl?ol.map(l=>`<td class="n">${fmt(sum.loc[l]||0)}</td>`).join(''):''}<td class="n">${fmt(sum.sb)}</td><td class="n">${fmt(sum.t)}</td><td></td></tr></tfoot></table>`;
+}
+function summaryData(){
+  const ol=orderedLocs(),sl=showLocCols();
+  return EROWS.map(r=>{
+    if(!sl)return{"MESSAGE NAME":r.type,"ERROR CODE":r.code,"DESCRIPTION":r.desc,"SB NUMBER COUNT":r.sbCount,"FILINGS (THIS REPORT)":r.total};
+    const o={"MESSAGE NAME":r.type,"ERROR CODE":r.code,"DESCRIPTION":r.desc};
+    ol.forEach(l=>{const b=r.byLoc[l];o[l.toUpperCase()+' FILINGS']=b?b.n:0;o[l.toUpperCase()+' SBs']=b?b.sbs.size:0;});
+    o["SB NUMBER COUNT"]=r.sbCount;o["FILINGS (THIS REPORT)"]=r.total;return o;
+  });
+}
+$('copyTableBtn').onclick=()=>{
+  if(!EROWS.length)return;
+  const d=summaryData(),h=Object.keys(d[0]);
+  const txt=[h.join('\t')].concat(d.map(r=>h.map(k=>r[k]).join('\t'))).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Copied! Paste directly into Excel or Email')).catch(()=>toast('Copy blocked by browser — use Export instead'));
+};
+$('exportExcelBtn').onclick=()=>{
+  if(!EROWS.length)return;
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(summaryData());
+  ws['!cols']=[{wch:15},{wch:13},{wch:70}].concat(Object.keys(summaryData()[0]).slice(3).map(()=>({wch:18})));
+  XLSX.utils.book_append_sheet(wb,ws,'Error Summary');
+  XLSX.writeFile(wb,`SCMTR_Error_Summary_${ST.loc==='ALL'?'MultiLocation':ST.loc}_${new Date().toISOString().slice(0,10)}.xlsx`);toast('Excel report downloaded');
+};
+$('exportCsvBtn').onclick=()=>{
+  if(!EROWS.length)return;
+  const blob=new Blob([Papa.unparse(summaryData())],{type:'text/csv;charset=utf-8;'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=`SCMTR_Error_Summary_${ST.loc}_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(u);
+};
+function openDrill(i){
+  const r=EROWS[i];if(!r)return;
+  DRILL={recs:r.recs,label:r.type+'_'+r.code};
+  $('modalTitle').textContent=`${r.type} — ${r.code}: ${r.desc} (${fmt(r.sbCount)} SBs / ${fmt(r.recs.length)} filings)`;
+  const pv=r.recs.slice(0,250);
+  $('modalBody').innerHTML=(r.recs.length>250?`<p style="font-size:.78rem;color:var(--mu);margin-bottom:.6rem">Showing first 250 of ${fmt(r.recs.length)} filings across ${fmt(r.sbCount)} unique Shipping Bills. Use the export buttons for the full list.</p>`:'')
+   +`<div class="scroll"><table><thead><tr><th>Location</th><th>Shipping Bill No</th><th>Container No</th><th>CHA</th><th>Job No</th><th>File Date</th><th>Error / Remark</th></tr></thead><tbody>${pv.map(x=>`<tr><td>${esc(x.loc)}</td><td><strong>${esc(x.sb)}</strong></td><td>${esc(x.cont)}</td><td>${esc(x.cha)}</td><td>${esc(x.job)}</td><td>${esc(x.fc)}</td><td>${esc(x.errCol||x.remark)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('drillModal').classList.add('open');
+}
+function closeModal(){$('drillModal').classList.remove('open');}
+$('closeModalBtn').onclick=closeModal;
+$('drillModal').onclick=e=>{if(e.target===$('drillModal'))closeModal();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();document.body.classList.remove('sb-open');}});
+$('exportDrillBtn').onclick=()=>{
+  if(!DRILL.recs.length)return;
+  const d=DRILL.recs.map(r=>({LOCATION:r.loc,SHIPPING_BILL_NO:r.sb,SHIPPING_BILL_DATE:r.sbDate,CONT_NO:r.cont,CHA:r.cha,SCMTR_TYPE:r.type,SCMTR_JOB_NO:r.job,FILE_NAME:r.fname,FILE_CREATION_DATE:r.fc,ACK_RECV_DATE:r.ack,API_UNIQUE_ID:r.apiId,ERROR_CODE:r.errCol,ACK_REMARK:r.remark}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d),'Affected Filings');XLSX.writeFile(wb,`SCMTR_Filings_${DRILL.label}.xlsx`);
+};
+$('exportUniqueSbBtn').onclick=()=>{
+  if(!DRILL.recs.length)return;
+  const m=new Map();
+  DRILL.recs.forEach(r=>{const k=r.loc+'|'+r.sb;if(!m.has(k))m.set(k,{LOCATION:r.loc,SHIPPING_BILL_NO:r.sb,SHIPPING_BILL_DATE:r.sbDate,CHA:r.cha,C:new Set(),N:0,E:r.errCol||r.remark});const x=m.get(k);if(r.cont)x.C.add(r.cont);x.N++;});
+  const d=[...m.values()].map(x=>({LOCATION:x.LOCATION,SHIPPING_BILL_NO:x.SHIPPING_BILL_NO,SHIPPING_BILL_DATE:x.SHIPPING_BILL_DATE,CHA:x.CHA,CONTAINER_COUNT:x.C.size,CONTAINERS:[...x.C].join(', '),FAILED_FILING_COUNT:x.N,ERROR_DETAIL:x.E}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d),'Unique Shipping Bills');XLSX.writeFile(wb,`SCMTR_Unique_SBs_${DRILL.label}.xlsx`);
+};
+
+/* error code reference */
 function refRows(A){
   const rows=[];
   Object.keys(A.tc).forEach(k=>{const[t,c]=k.split('|');if(!(ERRDB[t]&&ERRDB[t][c]))rows.push({m:t,c,d:describe(t,c,'')[0],n:A.tc[k],u:1});});
@@ -329,47 +1065,48 @@ function refRows(A){
 }
 function renderRef(){
   if(!LA)return;
-  const ms=$('rMsg').value,sn=$('rSeen').value,q=$('rQ').value.trim().toLowerCase();
-  const all=refRows(LA);
+  const ms=$('rMsg').value,sn=$('rSeen').value,q=$('rQ').value.trim().toLowerCase(),all=refRows(LA);
   const r=all.filter(x=>(ms==='ALL'||(ms==='SCM'?SCM.includes(x.m):x.m===ms))&&(sn==='ALL'||(sn==='SEEN'?x.n>0:x.n===0))&&(!q||(x.m+' '+x.c+' '+x.d).toLowerCase().includes(q)));
   $('refCount').textContent=`${fmt(r.length)} of ${fmt(all.length)} codes shown · ${fmt(all.filter(x=>x.n>0).length)} seen in this report`;
-  $('rfB').innerHTML=r.map(x=>`<tr${x.n?' style="background:#fef2f2"':''}><td><span class="badge mt">${esc(x.m)}</span></td><td><span class="badge ${x.n?'b-R':''}">${esc(x.c)}</span></td><td>${esc(x.d)}</td><td class="n">${x.n?fmt(x.n):'–'}</td><td>${x.u?'<span class="badge b-PA">Not in published list</span>':x.n?'<span class="badge b-R">Seen</span>':'<span style="color:var(--mu);font-size:.75rem">Not seen</span>'}</td></tr>`).join('')||'<tr><td class="empty" colspan="5">No codes match</td></tr>';
-}
-function renderMatrix(A){
-  const types=CORE.concat(Object.keys(A.types).filter(t=>!CORE.includes(t)));
-  const showO=A.t.O>0;
-  $('mxH').innerHTML=`<tr><th>Message Type</th><th class="n">Total Filings</th><th class="n" style="color:#15803d">Approved / Successful</th><th class="n" style="color:#7c3aed">Pending Approval</th><th class="n" style="color:#2563eb">Pending Validation</th><th class="n" style="color:#dc2626">Rejected</th>${showO?'<th class="n">Other</th>':''}<th class="n">Success %</th><th>Distribution</th></tr>`;
-  const row=(name,c,cls)=>{
-    const bar=c.total?BK.map(b=>`<i title="${b[1]}: ${c[b[0]]}" style="width:${c[b[0]]/c.total*100}%;background:${b[2]}"></i>`).join(''):'';
-    return `<tr class="${cls||''}"><td>${cls?name:`<span class="badge mt">${esc(name)}</span>`}</td><td class="n">${fmt(c.total)}</td><td class="n" style="color:#15803d">${fmt(c.A)}</td><td class="n" style="color:#7c3aed">${fmt(c.PA)}</td><td class="n" style="color:#2563eb">${fmt(c.PV)}</td><td class="n" style="color:#dc2626">${fmt(c.R)}</td>${showO?`<td class="n">${fmt(c.O)}</td>`:''}<td class="n">${pct(c.A,c.total)}</td><td><div class="stack">${bar}</div></td></tr>`;};
-  $('mxB').innerHTML=types.map(t=>row(t,A.types[t]||emptyC())).join('')+row('TOTAL',A.t,'tot');
-}
-function renderDetail(){
-  const cat=$('dCat').value,q=$('dQ').value.trim().toLowerCase();
-  let r=CUR.filter(x=>(cat==='ALL'||x.b===cat)&&(!q||(x.cont+' '+x.sb+' '+x.cha+' '+x.job+' '+x.remark+' '+x.codes.map(c=>c.code).join(' ')).toLowerCase().includes(q)));
-  r=r.slice().sort((a,b)=>b.t-a.t);
-  $('dCount').textContent=`${fmt(r.length)} matching — showing first ${fmt(Math.min(r.length,300))}`;
-  $('dtB').innerHTML=r.slice(0,300).map(x=>`<tr><td><span class="badge mt">${esc(x.type)}</span></td><td>${esc(x.cont)}</td><td>${esc(x.sb)}</td><td>${esc(x.cha)}</td><td>${esc(x.job)}</td><td>${esc(x.fc)}</td><td>${esc(x.ack)}</td><td><span class="badge b-${x.b}">${esc(x.sub)}</span></td><td>${[...new Set(x.codes.map(c=>c.code))].map(c=>`<span class="badge b-R">${esc(c)}</span>`).join(' ')}</td><td style="font-size:.78rem">${esc(x.remark.slice(0,120))}</td></tr>`).join('')||'<tr><td class="empty" colspan="10">No matching filings</td></tr>';
+  $('rfB').innerHTML=r.map(x=>`<tr class="${x.n?'seen-row':''}"><td><span class="badge mt">${esc(x.m)}</span></td><td><span class="badge ${x.n?'b-R':''}">${esc(x.c)}</span></td><td>${esc(x.d)}</td><td class="n">${x.n?fmt(x.n):'–'}</td><td>${x.u?'<span class="badge b-PA">Not in published list</span>':x.n?'<span class="badge b-R">Seen</span>':'<span style="color:var(--mu);font-size:.75rem">Not seen</span>'}</td></tr>`).join('')||'<tr><td class="empty" colspan="5">No codes match</td></tr>';
 }
 
+/* ================= FULL EXCEL REPORT ================= */
 $('xl').onclick=()=>{
   if(!ALL.length)return;
-  const baseV=baseAll(),base=baseV.filter(chaMatch),A=agg(CUR),aB=agg(base),wb=XLSX.utils.book_new();
+  const A=LA,aB=AB,aL=AL,wb=XLSX.utils.book_new();
   const types=CORE.concat(Object.keys(aB.types).filter(t=>!CORE.includes(t)));
-  const s=[[`SICAL SCMTR MESSAGE TYPE ANALYSIS - ${META.loc.toUpperCase()}`],['Generated',new Date().toLocaleString('en-IN')],['Period',`${META.from} -> ${META.to}`],['View',ST.view==='all'?'All filings':'Latest status per Type+Container+SB'],['Message type filter',ST.type],['CHA filter',chaLabel()],[],
-   ['Metric','Count'],['Total Filings',A.t.total],['Approved / Successful',A.t.A],['Pending Approval',A.t.PA],['Pending Validation',A.t.PV],['Rejected',A.t.R],['Other',A.t.O],[],
+  const locTitle=ST.loc==='ALL'?'ALL_LOCATIONS':ST.loc.toUpperCase();
+  const s=[[`SICAL SCMTR ANALYZER - ${locTitle}`],['Generated',new Date().toLocaleString('en-IN')],['Location filter',ST.loc],['View',ST.view==='all'?'All filings':'Latest status per Location+Type+Container+SB'],['Message type filter',ST.type],['CHA filter',chaLabel()],[],
+   ['Metric','Count'],['Shipping Bills',A.sbs.size],['Containers',A.conts.size],['Total Filings',A.t.total],['Approved / Successful',A.t.A],['Pending Approval',A.t.PA],['Pending Validation',A.t.PV],['Rejected',A.t.R],['Other',A.t.O],[],
    ['Message Type','Total','Approved / Successful','Pending Approval','Pending Validation','Rejected','Other','Success %']];
   types.concat(['TOTAL']).forEach(t=>{const c=t==='TOTAL'?aB.t:(aB.types[t]||emptyC());s.push([t,c.total,c.A,c.PA,c.PV,c.R,c.O,c.total?+(c.A/c.total*100).toFixed(1):0]);});
+  const locList=CORE_LOCS.concat(Object.keys(aL.locs).filter(l=>!CORE_LOCS.includes(l)));
+  const locSheet=[['CFS Location','Shipping Bills','Containers','Total Filings','SF Approved','SF Rejected','ASR Approved','ASR Rejected','Pending Approval','Pending Validation','Success %']];
+  locList.forEach(l=>{const c=aL.locs[l]||emptyLocStat();locSheet.push([l,c.sbs.size,c.conts.size,c.total,c.sfA,c.sfR,c.asrA,c.asrR,c.PA,c.PV,c.total?+(c.A/c.total*100).toFixed(1):0]);});
+  locSheet.push(['TOTAL (ALL LOCATIONS)',aL.sbs.size,aL.conts.size,aL.t.total,aL.sfA,aL.sfR,aL.asrA,aL.asrR,aL.t.PA,aL.t.PV,aL.t.total?+(aL.t.A/aL.t.total*100).toFixed(1):0]);
   const add=(n,a,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n);};
   add('Summary',s,[28,16,22,18,20,12,10,12]);
-  add('CHA Summary',[['CHA','Total Filings','Approved / Successful','Pending Approval','Pending Validation','Rejected','Other','Success %']].concat(chaRows(ST.type==='ALL'?baseV:baseV.filter(x=>x.type===ST.type)).map(c=>[c.name,c.total,c.A,c.PA,c.PV,c.R,c.O,c.total?+(c.A/c.total*100).toFixed(1):0])),[48,14,22,18,20,12,10,12]);
+  add('Location Summary',locSheet,[24,16,14,15,14,14,14,14,18,20,12]);
+  add('CHA Summary',[['CHA','Total Filings','Approved / Successful','Pending Approval','Pending Validation','Rejected','Other','Success %']].concat(chaRows(ST.type==='ALL'?BLOC:BLOC.filter(x=>x.type===ST.type)).map(c=>[c.name,c.total,c.A,c.PA,c.PV,c.R,c.O,c.total?+(c.A/c.total*100).toFixed(1):0])),[48,14,22,18,20,12,10,12]);
+  /* Error Summary (type x code, SB counts per location) */
+  const EA=errAgg(BASE),ol=orderedLocs();
+  const eh=['Message Name','Error Code','Description'].concat(ol.flatMap(l=>[l+' Filings',l+' SBs']),['SB Number Count','Filings']);
+  const er=EA.rows.filter(r=>ST.type==='ALL'||r.type===ST.type).sort((a,b)=>{const ia=PREF_ORDER.indexOf(a.key),ib=PREF_ORDER.indexOf(b.key);if(ia!==-1&&ib!==-1)return ia-ib;if(ia!==-1)return-1;if(ib!==-1)return 1;return b.total-a.total;})
+    .map(r=>[r.type,r.code,r.desc].concat(ol.flatMap(l=>{const b=r.byLoc[l];return[b?b.n:0,b?b.sbs.size:0];}),[r.sbs.size,r.total]));
+  add('Error Summary',[eh].concat(er),[14,13,70].concat(ol.flatMap(()=>[16,12]),[16,12]));
   add('ACK_REMARK',[['ACK_REMARK','Category','Filings','Message Types']].concat([...A.rem.values()].sort((a,b)=>b.n-a.n).map(r=>[r.text,BN[r.b],r.n,Object.keys(r.types).map(t=>t+':'+r.types[t]).join(', ')])),[80,22,10,30]);
-  add('Error Codes',[['Error Code','pathName','Description','Source','Filings','Containers','Shipping Bills','Message Types']].concat([...A.err.values()].sort((a,b)=>b.n-a.n).map(e=>[e.code,e.path,e.desc,e.src,e.n,e.conts.size,e.sbs.size,Object.keys(e.types).map(t=>t+':'+e.types[t]).join(', ')])),[12,38,70,24,10,12,14,24]);
+  add('Error Codes (path)',[['Error Code','pathName','Description','Source','Filings','Containers','Shipping Bills','Message Types']].concat([...A.err.values()].sort((a,b)=>b.n-a.n).map(e=>[e.code,e.path,e.desc,e.src,e.n,e.conts.size,e.sbs.size,Object.keys(e.types).map(t=>t+':'+e.types[t]).join(', ')])),[12,38,70,24,10,12,14,24]);
   add('Error Code Reference',[['Message Name','Error Code','Description','Filings (this report)','Status']].concat(refRows(A).map(x=>[x.m,x.c,x.d,x.n,x.u?'Not in published list':x.n?'Seen':'Not seen'])),[14,12,80,18,22]);
   add('Rejection Signatures',[['Code combination','Filings','Containers','Message Types']].concat([...A.sig.values()].sort((a,b)=>b.n-a.n).map(x=>[x.sg,x.n,x.conts.size,Object.keys(x.types).map(t=>t+':'+x.types[t]).join(', ')])),[50,10,12,24]);
-  add('Filing Details',[['Type','Container','SB No','CHA','Job No','File Created','ACK Received','Category','Detail','Error Codes','ACK_REMARK']].concat(CUR.map(x=>[x.type,x.cont,x.sb,x.cha,x.job,x.fc,x.ack,BN[x.b],x.sub,[...new Set(x.codes.map(c=>c.code))].join('; '),x.remark.slice(0,300)])),[8,16,12,28,10,22,22,22,34,34,70]);
-  XLSX.writeFile(wb,`SICAL_SCMTR_Message_Type_Analysis_${META.loc}${ST.cha!=='ALL'?'_'+ST.cha.replace(/[^A-Z0-9]+/g,'_').slice(0,30):''}.xlsx`);
+  add('Filing Details',[['Location','Type','Container','SB No','CHA','Job No','File Created','ACK Received','Category','Detail','Error Codes','ACK_REMARK']].concat(CUR.map(x=>[x.loc,x.type,x.cont,x.sb,x.cha,x.job,x.fc,x.ack,BN[x.b],x.sub,[...new Set(x.codes.map(c=>c.code))].join('; '),x.remark.slice(0,300)])),[14,8,16,12,28,10,22,22,22,34,34,70]);
+  XLSX.writeFile(wb,`SICAL_SCMTR_Analyzer_${locTitle}${ST.cha!=='ALL'?'_'+ST.cha.replace(/[^A-Z0-9]+/g,'_').slice(0,30):''}.xlsx`);
+  toast('Excel report downloaded');
 };
+
+/* ---- boot ---- */
+renderUploadCards();renderSbLocs();go('upload');
+
 </script>
 </body>
 </html>
