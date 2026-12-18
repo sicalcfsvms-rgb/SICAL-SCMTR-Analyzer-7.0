@@ -296,6 +296,32 @@ html.authed #loginScreen{display:none}
 @media(max-width:420px){.lg-card{padding:1.6rem 1.25rem 1.2rem}.lg-card h2{font-size:1.4rem}}
 @media(max-width:860px){.tb-right #tbLogout span.tt{display:none}}
 @media(prefers-reduced-motion:reduce){.lg-card,.lg-card.shake{animation:none}#loginScreen{transition:none}.lg-spin{animation-duration:1.6s}}
+
+/* ---------- SF / ASR report ---------- */
+#filterBar.sfasr .f-view,#filterBar.sfasr .f-type{display:none}
+.sa-scope{margin-left:auto;font-size:.76rem;color:var(--mu);font-weight:600}
+.sa-note{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:.75rem 1.1rem;margin-bottom:1rem;font-size:.82rem;color:var(--mu);box-shadow:var(--shadow-sm);line-height:1.6}
+.sa-note summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:.84rem}
+.sa-note b{color:var(--tx)}
+.sa-pager{display:flex;align-items:center;gap:.7rem;margin-bottom:1rem;font-size:.9rem;font-weight:600;flex-wrap:wrap}
+.sa-wrap{max-height:calc(100vh - 250px);overflow:auto}
+.sa-t{border-collapse:separate;border-spacing:0;table-layout:fixed;width:2150px;min-width:100%}
+.sa-t th,.sa-t td{text-align:center;padding:.3rem .65rem;font-size:.8rem;line-height:1.25;white-space:nowrap;border-bottom:1px solid var(--bd);vertical-align:middle}
+.sa-t th{background:var(--th-bg);top:0;z-index:3;font-size:.66rem;letter-spacing:.03em;padding:.4rem .65rem}
+.sa-t thead tr:nth-child(2) th{top:var(--sa-h1,34px)}
+.sa-t thead th{white-space:normal}
+.sa-t td:nth-child(1){font-weight:700;font-variant-numeric:tabular-nums}
+.sa-t td:nth-child(3){text-align:left;overflow:hidden;text-overflow:ellipsis}
+.sa-t td.l{text-align:left}
+.sa-t td.ec{white-space:normal;font-size:.76rem;word-break:break-word}
+.sa-t td.rm{font-weight:700}
+.sa-t th.bl,.sa-t td.bl{border-left:1px solid var(--bd)}
+.sa-t tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--th-bg) 38%,transparent)}
+.sa-t tbody tr:hover td{background:var(--hover-row)}
+.sa-t tfoot td{position:sticky;bottom:0;background:var(--tot-bg);font-weight:800;border-top:2px solid var(--bd);z-index:2}
+.sa-t tfoot td:first-child{text-align:left}
+.sa-red{color:var(--rj);font-weight:800}
+input[type=date]{padding:.42rem .65rem;border:1px solid var(--bd);border-radius:8px;font-size:.84rem;background:var(--input-bg);color:var(--tx)}
 </style>
 <script>try{if(sessionStorage.getItem('sical_auth')==='1')document.documentElement.classList.add('authed')}catch(e){}</script>
 </head>
@@ -351,6 +377,7 @@ html.authed #loginScreen{display:none}
     <button class="nav-item active" data-page="dash"><span class="ic">📊</span><span class="lbl">Dashboard Overview</span></button>
     <button class="nav-item" data-page="summary"><span class="ic">🧾</span><span class="lbl">Summary</span></button>
     <button class="nav-item" data-page="errors"><span class="ic">🚨</span><span class="lbl">Error Summary</span><span class="cnt" id="navErrCnt"></span></button>
+    <button class="nav-item" data-page="sfasr"><span class="ic">📑</span><span class="lbl">SF / ASR Report</span></button>
     <button class="nav-item" data-page="upload"><span class="ic">📤</span><span class="lbl">File Upload</span></button>
   </nav>
   <div class="sb-foot">
@@ -375,8 +402,8 @@ html.authed #loginScreen{display:none}
     <!-- GLOBAL FILTER BAR -->
     <div class="filterbar bar-tools has-data" id="filterBar">
       <div><label>LOCATION&nbsp;</label><select id="fLoc"></select></div>
-      <div><label>VIEW&nbsp;</label><span class="seg"><button id="vAll" class="on">All filings</button><button id="vLat">Latest status per container</button></span></div>
-      <div><label>MESSAGE TYPE&nbsp;</label><select id="fType"></select></div>
+      <div class="f-view"><label>VIEW&nbsp;</label><span class="seg"><button id="vAll" class="on">All filings</button><button id="vLat">Latest status per container</button></span></div>
+      <div class="f-type"><label>MESSAGE TYPE&nbsp;</label><select id="fType"></select></div>
       <div><label>CHA&nbsp;</label><select id="fCha" style="max-width:280px"></select></div>
       <button class="btn green" id="xl" style="margin-left:auto">⬇ Excel Report (.xlsx)</button>
     </div>
@@ -468,6 +495,27 @@ html.authed #loginScreen{display:none}
             <div class="scroll" style="max-height:560px;overflow-y:auto"><table><thead><tr><th>Message Name</th><th>Error Code</th><th>Description</th><th class="n">Filings (this report)</th><th>Status</th></tr></thead><tbody id="rfB"></tbody></table></div>
             <div class="note">Every code from the SCMTR Error Codes &amp; Descriptions list (plus SFCN from the CIM Custodian guide). Codes returned by ICEGATE that are not in the list are shown first as "Not in published list". Counts follow the location, view and message type selected above.</div></div>
         </div>
+      </div>
+    </section>
+
+    <!-- ============ SF / ASR REPORT ============ -->
+    <section class="page" id="pg-sfasr">
+      <div class="empty-state need-data"><div class="big">📑</div><h3>No data loaded yet</h3><p>Upload the SCMTR Status Report files to generate the SF / ASR report.</p><button class="btn" data-go="upload">📤 Go to File Upload</button></div>
+      <div class="has-data">
+        <div class="box sa-filters">
+          <div class="bar-tools" style="padding:.8rem 1.2rem;margin:0">
+            <div><label>FILE DATE FROM&nbsp;</label><input type="date" id="saDf"></div>
+            <div><label>TO&nbsp;</label><input type="date" id="saDt"></div>
+            <div><label>SEARCH&nbsp;</label><input type="text" id="saQ" placeholder="SB no. or container" style="min-width:210px"></div>
+            <button class="btn sec" id="saReset">Reset</button>
+            <span class="sa-scope" id="saScope"></span>
+          </div>
+        </div>
+        <details class="sa-note"><summary>How this report is calculated</summary>
+          Same layout as your Excel report. <b>Total SF Files</b> = containers with an SF message. <b>Success / Inprocess / Fail</b> are per container, using the final outcome (a retry that succeeded counts as Success); ASR is counted for the same containers. <b>Pending Status</b> = Total SF Files − Success. <b>Error Code</b> = codes from the JsonPayload of failed (Y) rows, "00" excluded, joined with " / ". <b>Duplicate Ctrs</b> = containers sent more than once for the same SB + message type; red = has a FAIL (Y) attempt (for deletion). <b>Remarks</b> follow your 5 rules; when none match: some SF success but not all = "SF file Partly Success"; all SF success and no ASR sent = "ASR NOT SENT"; all SF success and ASR mixed = "ASR PARTLY SUCCESS"; no SF success but some failed = "SF-FAILED WITH ERROR". Every submission is used (the <i>View</i> and <i>Message type</i> filters do not apply); Location and CHA filters above and the date / search filters here do. The Excel file contains all SBs, not just this page.
+        </details>
+        <div class="sa-pager"><button class="btn sec" id="saPrev">‹</button><span id="saInfo"></span><button class="btn sec" id="saNext">›</button><button class="btn" id="saExport" style="margin-left:auto">Export Excel report</button></div>
+        <div class="box"><div class="scroll sa-wrap" id="saTbl"></div></div>
       </div>
     </section>
 
@@ -629,6 +677,7 @@ const PAGES={
   dash:{t:'Dashboard Overview',s:'Live snapshot of filings, status mix, locations and top error codes'},
   summary:{t:'Summary',s:'Location, message-type and CHA wise summary with filing details'},
   errors:{t:'Error Summary',s:'Error code × SB count report with drill-down and error code reference'},
+  sfasr:{t:'SF / ASR Report',s:'Shipping Bill wise SF & ASR breakup, pending status, error codes, duplicate containers and remarks'},
   upload:{t:'File Upload',s:'Load SCMTR Status Report files for Chennai, Tuticorin & Vizag'}
 };
 
@@ -696,10 +745,13 @@ function buildRecs(rows,locName){
       else if(/File rejected during System validation/i.test(ackRemark)&&seen.size===0)seen.set('UNKNOWN','');
       seen.forEach((msg,code)=>ec.push({code,msg}));
     }
+    /* SF/ASR report: payload error codes (non-00) of failed rows */
+    const pj=[];
+    if(failStatus==='Y'){const pl=String(r.JsonPayload||''),re2=/"errorCode"\s*:\s*"([^"]*)"/g;let m2;while((m2=re2.exec(pl))){const x=m2[1].trim();if(x&&x!=='00'&&!pj.includes(x))pj.push(x);}}
     const fcT=pDate(r.FILE_CREATION_DATE),ackT=pDate(r.ACK_RECV_DATE);
     recs.push({loc:locName,type,cont,sb,job:(r.SCMTR_JOB_NO||'').trim(),fc:r.FILE_CREATION_DATE||'',ack:r.ACK_RECV_DATE||'',fcT,ackT,
       cha:(r.CHA||'').trim(),t:fcT||ackT,b:c.b,sub:c.sub,codes,remark:ackRemark,key:locName+'|'+type+'|'+cont+'|'+sb,
-      fail,pend,ec,errCol,sbDate:(r.SHIPPING_BILL_DATE||'').trim(),fname:(r.FILE_NAME||'').trim(),apiId:(r.API_UNIQUE_ID||'').trim()});
+      fail,pend,ec,errCol,fl:failStatus,fs:fileStatus,pj,sbDate:(r.SHIPPING_BILL_DATE||'').trim(),fname:(r.FILE_NAME||'').trim(),apiId:(r.API_UNIQUE_ID||'').trim()});
   });
   return recs;
 }
@@ -772,6 +824,7 @@ function go(p){
   document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));
   $('pgTitle').textContent=PAGES[p].t;$('pgSub').textContent=PAGES[p].s;
   $('filterBar').classList.toggle('hide',p==='upload');
+  $('filterBar').classList.toggle('sfasr',p==='sfasr');
   document.body.classList.remove('sb-open');
   window.scrollTo({top:0});
   if(p!=='upload'&&ALL.length)render();
@@ -947,6 +1000,7 @@ function render(){
   if(PAGE==='dash')renderDash();
   else if(PAGE==='summary')renderSummary();
   else if(PAGE==='errors')renderErrors(EA);
+  else if(PAGE==='sfasr')renderSfAsr();
 }
 
 /* ================= DASHBOARD ================= */
@@ -1194,6 +1248,126 @@ $('xl').onclick=()=>{
   XLSX.writeFile(wb,`SICAL_SCMTR_Analyzer_${locTitle}${ST.cha!=='ALL'?'_'+ST.cha.replace(/[^A-Z0-9]+/g,'_').slice(0,30):''}.xlsx`);
   toast('Excel report downloaded');
 };
+
+
+/* =====================================================================
+   SF / ASR REPORT  (menu 4) — ported from SCMTR_SF_ASR_CHECK v2, tab 5
+   ===================================================================== */
+const SA={p:0,PER:50,rows:[]};
+const saPd=s=>{const m=/(\d+)\/(\d+)\/(\d+)(?:\s+(\d+):(\d+))?/.exec(s||'');return m?Date.UTC(+m[3],m[2]-1,+m[1],+(m[4]||0),+(m[5]||0)):0};
+const saStat=r=>r.fl==='N'&&r.fs==='ACKNOWLEDGED'?'S':r.fl==='Y'?'F':'P';
+const saEr=r=>r.errCol?r.errCol.split('/').map(x=>x.trim()).filter(Boolean):[];
+const saFt=r=>r._ft!==undefined?r._ft:(r._ft=saPd(r.fc));
+const saN=x=>(x||0).toLocaleString('en-IN');
+
+function saFiltered(){
+  const q=$('saQ').value.trim().toUpperCase(),dfv=$('saDf').value,dtv=$('saDt').value;
+  const df=dfv?Date.parse(dfv):0,dt=dtv?Date.parse(dtv)+864e5:1e15;
+  return ALL.filter(r=>{
+    if(ST.loc!=='ALL'&&r.loc!==ST.loc)return false;
+    if(!chaMatch(r))return false;
+    if(q&&!(r.sb.includes(q)||r.cont.toUpperCase().includes(q)))return false;
+    if(df||dtv){const f=saFt(r);if(f<df||f>=dt)return false;}
+    return true;
+  });
+}
+/* group by SB + container + message type, then by SB (final outcome per container) */
+function saSbList(recs){
+  const G=new Map(),rank={S:3,P:2,F:1};
+  for(const r of recs){
+    const st=saStat(r),ft=saFt(r),k=r.sb+'|'+r.cont+'|'+r.type;
+    let g=G.get(k);
+    if(!g){g={sb:r.sb,sd:(r.sbDate||'').slice(0,10),cha:r.cha||'(blank)',c:r.cont,t:r.type,st,ft,n:0,rows:[]};G.set(k,g);}
+    g.n++;g.rows.push({r,st});
+    if(rank[st]>rank[g.st]||(st===g.st&&ft>=g.ft)){g.st=st;g.ft=ft;}
+  }
+  const all=new Map();
+  for(const g of G.values()){
+    let s=all.get(g.sb);
+    if(!s){s={sb:g.sb,sd:g.sd,cha:g.cha,full:new Map(),ft:0};all.set(g.sb,s);}
+    s.ft=Math.max(s.ft,g.ft);
+    let f=s.full.get(g.c);if(!f)s.full.set(g.c,f={});f[g.t]=g;
+  }
+  return [...all.values()].sort((a,b)=>b.ft-a.ft);
+}
+function saRows(){
+  const o=[];
+  for(const s of saSbList(saFiltered())){
+    let tot=0;const a={S:0,P:0,F:0},b={S:0,P:0,F:0},ec={SF:[],ASR:[]},dp={SF:[],ASR:[]};
+    for(const [c,m] of s.full){
+      if(m.SF){tot++;a[m.SF.st]++;if(m.ASR)b[m.ASR.st]++;}
+      for(const t of ['SF','ASR']){
+        const g=m[t];if(!g)continue;
+        for(const x of g.rows)if(x.st==='F')for(const e of (x.r.pj.length?x.r.pj:saEr(x.r)))if(!ec[t].includes(e))ec[t].push(e);
+        if(g.n>1)dp[t].push({c,red:g.rows.some(x=>x.st==='F')});
+      }
+    }
+    if(!tot)continue;
+    const sS=a.S;
+    const rm=sS>0&&sS===b.S?'ASR-SUCCESS':sS>0&&sS===b.P?'ASR-UNDER PROCESSING':sS>0&&sS===b.F?'ASR-FAILED WITH ERROR':a.P===tot?'SF-UNDER PROCESSING':a.F===tot?'SF-FAILED WITH ERROR':sS>0&&sS<tot?'SF file Partly Success':sS===tot?(b.S+b.P+b.F?'ASR PARTLY SUCCESS':'ASR NOT SENT'):a.F>0?'SF-FAILED WITH ERROR':'';
+    o.push({sb:s.sb,sd:s.sd.replace(/\//g,'-'),cha:s.cha,tot,a,b,ps:tot-a.S,pa:tot-b.S,ecs:ec.SF.join(' / '),eca:ec.ASR.join(' / '),dps:dp.SF,dpa:dp.ASR,rm});
+  }
+  return o;
+}
+function saTable(rows,all){
+  const sum=k=>all.reduce((t,r)=>t+k(r),0);
+  const dl=d=>d.map(z=>z.red?`<span class="sa-red">${esc(z.c)}</span>`:esc(z.c)).join(', ');
+  let t=`<table class="sa-t"><colgroup><col style="width:105px"><col style="width:105px"><col style="width:270px"><col style="width:90px"><col style="width:95px"><col style="width:90px"><col style="width:60px"><col style="width:95px"><col style="width:90px"><col style="width:60px"><col style="width:60px"><col style="width:60px"><col style="width:190px"><col style="width:190px"><col style="width:190px"><col style="width:190px"><col style="width:210px"></colgroup><thead><tr><th rowspan="2">SB No</th><th rowspan="2">SB Date</th><th rowspan="2">CHA</th><th rowspan="2">Total SF Files</th><th colspan="3" class="bl">SF BREAKUP</th><th colspan="3" class="bl">ASR BREAKUP</th><th colspan="2" class="bl">PENDING STATUS ( SF &amp; ASR )</th><th colspan="2" class="bl">ERROR CODE</th><th colspan="2" class="bl">DUPLICATE CTRS</th><th rowspan="2" class="bl">REMARKS</th></tr><tr>`
+   +['Success Ctrs','Inprocess','Fail','Success Ctrs','Inprocess','Fail','SF','ASR','SF','ASR','SF','ASR'].map((z,i)=>`<th class="${[0,3,6,8,10].includes(i)?'bl':''}">${z}</th>`).join('')+'</tr></thead><tbody>';
+  for(const r of rows){
+    t+=`<tr><td>${esc(r.sb)}</td><td>${esc(r.sd)}</td><td>${esc(r.cha)}</td><td>${r.tot}</td><td class="bl">${r.a.S}</td><td>${r.a.P}</td><td>${r.a.F}</td><td class="bl">${r.b.S}</td><td>${r.b.P}</td><td>${r.b.F}</td><td class="bl">${r.ps}</td><td>${r.pa}</td><td class="l ec bl">${esc(r.ecs)}</td><td class="l ec">${esc(r.eca)}</td><td class="l ec bl">${dl(r.dps)}</td><td class="l ec">${dl(r.dpa)}</td><td class="l rm bl">${esc(r.rm)}</td></tr>`;
+  }
+  if(!rows.length)t+='<tr><td colspan="17" class="empty">No Shipping Bills with SF files for the current filters</td></tr>';
+  t+=`</tbody><tfoot><tr><td colspan="3">Total (${saN(all.length)} SBs)</td><td>${saN(sum(r=>r.tot))}</td><td class="bl">${saN(sum(r=>r.a.S))}</td><td>${saN(sum(r=>r.a.P))}</td><td>${saN(sum(r=>r.a.F))}</td><td class="bl">${saN(sum(r=>r.b.S))}</td><td>${saN(sum(r=>r.b.P))}</td><td>${saN(sum(r=>r.b.F))}</td><td class="bl">${saN(sum(r=>r.ps))}</td><td>${saN(sum(r=>r.pa))}</td><td colspan="5" class="bl"></td></tr></tfoot></table>`;
+  return t;
+}
+function renderSfAsr(keepPage){
+  const rows=saRows();SA.rows=rows;
+  const pages=Math.max(1,Math.ceil(rows.length/SA.PER));
+  if(!keepPage||SA.p>=pages)SA.p=0;
+  $('saInfo').textContent=`Page ${SA.p+1} / ${pages} · ${saN(rows.length)} SBs`;
+  $('saPrev').disabled=SA.p<=0;$('saNext').disabled=SA.p>=pages-1;$('saExport').disabled=!rows.length;
+  $('saTbl').innerHTML=saTable(rows.slice(SA.p*SA.PER,SA.p*SA.PER+SA.PER),rows);
+  const th=$('saTbl').querySelector('thead tr');if(th)$('saTbl').style.setProperty('--sa-h1',th.offsetHeight+'px');
+  $('saScope').textContent=(ST.loc==='ALL'?'All loaded locations':ST.loc)+' · '+chaLabel();
+}
+$('saPrev').onclick=()=>{SA.p=Math.max(0,SA.p-1);renderSfAsr(true);};
+$('saNext').onclick=()=>{SA.p++;renderSfAsr(true);};
+['saDf','saDt'].forEach(i=>$(i).onchange=()=>renderSfAsr());
+let saTm;$('saQ').oninput=()=>{clearTimeout(saTm);saTm=setTimeout(()=>renderSfAsr(),250);};
+$('saReset').onclick=()=>{$('saDf').value='';$('saDt').value='';$('saQ').value='';renderSfAsr();};
+$('saExport').onclick=()=>{
+  if(!SA.rows.length)return;
+  const b=saXlsxReport(SA.rows),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='SCMTR_SF_ASR_Report.xlsx';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('SF / ASR report downloaded ('+saN(SA.rows.length)+' SBs)');
+};
+/* ---- Excel writer (same zip/xlsx code as the SF/ASR check module) ---- */
+const SA_CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function saCrc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=SA_CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function saZip(files){const e=new TextEncoder(),out=[],cen=[];let off=0;const w16=(a,v)=>a.push(v&255,v>>>8&255),w32=(a,v)=>a.push(v&255,v>>>8&255,v>>>16&255,v>>>24&255);
+for(const[n,t]of files){const nb=e.encode(n),d=e.encode(t),cr=saCrc32(d),h=[];w32(h,0x04034b50);w16(h,20);w16(h,0x0800);w16(h,0);w16(h,0);w16(h,0x21);w32(h,cr);w32(h,d.length);w32(h,d.length);w16(h,nb.length);w16(h,0);
+out.push(Uint8Array.from(h),nb,d);const c=[];w32(c,0x02014b50);w16(c,20);w16(c,20);w16(c,0x0800);w16(c,0);w16(c,0);w16(c,0x21);w32(c,cr);w32(c,d.length);w32(c,d.length);w16(c,nb.length);w16(c,0);w16(c,0);w16(c,0);w16(c,0);w32(c,0);w32(c,off);cen.push(Uint8Array.from(c),nb);off+=h.length+nb.length+d.length}
+let cs=0;cen.forEach(x=>cs+=x.length);const z=[];w32(z,0x06054b50);w16(z,0);w16(z,0);w16(z,files.length);w16(z,files.length);w32(z,cs);w32(z,off);w16(z,0);return new Blob([...out,...cen,Uint8Array.from(z)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const saXe=v=>String(v??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'');
+function saXlsxReport(rows){const col=i=>String.fromCharCode(65+i),NC=17,last=rows.length+2;
+const sc=(r,c,st,v)=>`<c r="${col(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${saXe(v)}</t></is></c>`,nc=(r,c,st,v)=>`<c r="${col(c)}${r}" s="${st}"><v>${v}</v></c>`,bl=(r,c,st)=>`<c r="${col(c)}${r}" s="${st}"/>`;
+const hdr1=['SB No','SB Date','CHA','Total SF Files','SF BREAKUP','','','ASR BREAKUP','','','PENDING STATUS ( SF & ASR )','','ERROR CODE','','DUPLICATE CTRS','','REMARKS'],hdr2=['Success Ctrs','Inprocess','Fail','Success Ctrs','Inprocess','Fail','SF','ASR','SF','ASR','SF','ASR'];
+let x=`<row r="1" ht="20" customHeight="1">${hdr1.map((v,i)=>v?sc(1,i,1,v):bl(1,i,1)).join('')}</row><row r="2" ht="20" customHeight="1">${[0,1,2,3].map(i=>bl(2,i,1)).join('')}${hdr2.map((v,i)=>sc(2,i+4,1,v)).join('')}${bl(2,16,1)}</row>`;
+const dcell=(r,c,d)=>{if(!d.length)return bl(r,c,3);return`<c r="${col(c)}${r}" s="3" t="inlineStr"><is>${d.map((z,i)=>`<r><rPr>${z.red?'<b/>':''}<sz val="11"/><color rgb="${z.red?'FFFF0000':'FF000000'}"/><rFont val="Calibri"/></rPr><t xml:space="preserve">${saXe(z.c+(i<d.length-1?', ':''))}</t></r>`).join('')}</is></c>`};
+rows.forEach((r,k)=>{const n=k+3,v=[r.sb,r.sd,r.cha,r.tot,r.a.S,r.a.P,r.a.F,r.b.S,r.b.P,r.b.F,r.ps,r.pa];
+x+=`<row r="${n}">${/^\d{1,15}$/.test(r.sb)?nc(n,0,2,r.sb):sc(n,0,2,r.sb)}${sc(n,1,2,r.sd)}${sc(n,2,2,r.cha)}${v.slice(3).map((q,i)=>nc(n,i+3,2,q)).join('')}${r.ecs?sc(n,12,3,r.ecs):bl(n,12,3)}${r.eca?sc(n,13,3,r.eca):bl(n,13,3)}${dcell(n,14,r.dps)}${dcell(n,15,r.dpa)}${r.rm?sc(n,16,4,r.rm):bl(n,16,4)}</row>`});
+const W=[12,13,46,11,11,10,8,11,10,8,8,8,34,34,24,24,28];
+const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${x}</sheetData><autoFilter ref="A2:${col(NC-1)}${Math.max(last,2)}"/><mergeCells count="10"><mergeCell ref="A1:A2"/><mergeCell ref="B1:B2"/><mergeCell ref="C1:C2"/><mergeCell ref="D1:D2"/><mergeCell ref="E1:G1"/><mergeCell ref="H1:J1"/><mergeCell ref="K1:L1"/><mergeCell ref="M1:N1"/><mergeCell ref="O1:P1"/><mergeCell ref="Q1:Q2"/></mergeCells></worksheet>`;
+const bd='<border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border>';
+const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFF0000"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${bd}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+return saZip([['[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+['_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+['xl/workbook.xml',H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="SF ASR Report" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'SF ASR Report\'!$A$2:$'+col(NC-1)+'$'+Math.max(last,2)+'</definedName></definedNames></workbook>'],
+['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+['xl/styles.xml',styles],['xl/worksheets/sheet1.xml',sheet]])}
+
 
 /* ---- boot ---- */
 renderUploadCards();renderSbLocs();go('upload');
