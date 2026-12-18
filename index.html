@@ -299,6 +299,7 @@ html.authed #loginScreen{display:none}
 
 /* ---------- SF / ASR report ---------- */
 #filterBar.sfasr .f-view,#filterBar.sfasr .f-type{display:none}
+#filterBar.guide .f-type,#filterBar.guide #xl{display:none}
 .sa-scope{margin-left:auto;font-size:.76rem;color:var(--mu);font-weight:600}
 .sa-note{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:.75rem 1.1rem;margin-bottom:1rem;font-size:.82rem;color:var(--mu);box-shadow:var(--shadow-sm);line-height:1.6}
 .sa-note summary{cursor:pointer;color:var(--acc);font-weight:700;font-size:.84rem}
@@ -322,6 +323,35 @@ html.authed #loginScreen{display:none}
 .sa-t tfoot td:first-child{text-align:left}
 .sa-red{color:var(--rj);font-weight:800}
 input[type=date]{padding:.42rem .65rem;border:1px solid var(--bd);border-radius:8px;font-size:.84rem;background:var(--input-bg);color:var(--tx)}
+
+/* ---------- ERROR RECTIFICATION GUIDE ---------- */
+.g-tools{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;padding:.8rem 1.2rem;border-bottom:1px solid var(--bd)}
+.g-item{border-bottom:1px solid var(--bd)}
+.g-item:last-child{border-bottom:0}
+.g-item>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;padding:.75rem 1.2rem;transition:background .15s}
+.g-item>summary::-webkit-details-marker{display:none}
+.g-item>summary::before{content:"▸";color:var(--mu);font-size:.8rem;transition:transform .2s}
+.g-item[open]>summary::before{transform:rotate(90deg)}
+.g-item>summary:hover{background:var(--hover-row)}
+.g-item.seen>summary{background:var(--seen-row)}
+.g-d{flex:1 1 260px;font-size:.86rem;font-weight:600;color:var(--tx)}
+.g-seen{font-size:.72rem;color:var(--mu);white-space:nowrap}
+.g-seen b{color:var(--rj)}
+.g-body{display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,1.6fr);gap:1.2rem;padding:.4rem 1.2rem 1.1rem 2.4rem;font-size:.84rem;line-height:1.6}
+@media(max-width:860px){.g-body{grid-template-columns:1fr;padding-left:1.2rem}}
+.g-body h4{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:.3rem}
+.g-body ol{padding-left:1.15rem}.g-body li{margin-bottom:.25rem}
+.g-tip{grid-column:1/-1;background:var(--note-bg);color:var(--note-tx);border-radius:8px;padding:.5rem .8rem;font-size:.78rem}
+.g-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1rem}
+.g-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem 1.2rem;box-shadow:var(--shadow-sm);font-size:.84rem;line-height:1.6}
+.g-card h4{font-size:.95rem;color:var(--pri);margin-bottom:.15rem}
+.g-card .sym{color:var(--mu);font-size:.78rem;margin-bottom:.5rem}
+.g-card ol,.g-card ul{padding-left:1.1rem}.g-card li{margin-bottom:.25rem}
+.g-flow{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:1rem 1.2rem}
+.g-flow .st{background:var(--th-bg);border:1px solid var(--bd);border-radius:10px;padding:.5rem .9rem;font-weight:700;font-size:.85rem;text-align:center}
+.g-flow .st small{display:block;font-weight:400;color:var(--mu);font-size:.7rem}
+.g-flow .ar{color:var(--mu);font-weight:700}
+.g-miss{padding:.6rem 1.2rem;font-size:.78rem;color:var(--mu);border-bottom:1px solid var(--bd)}
 </style>
 <script>try{if(sessionStorage.getItem('sical_auth')==='1')document.documentElement.classList.add('authed')}catch(e){}</script>
 </head>
@@ -378,6 +408,7 @@ input[type=date]{padding:.42rem .65rem;border:1px solid var(--bd);border-radius:
     <button class="nav-item" data-page="summary"><span class="ic">🧾</span><span class="lbl">Summary</span></button>
     <button class="nav-item" data-page="errors"><span class="ic">🚨</span><span class="lbl">Error Summary</span><span class="cnt" id="navErrCnt"></span></button>
     <button class="nav-item" data-page="sfasr"><span class="ic">📑</span><span class="lbl">SF / ASR Report</span></button>
+    <button class="nav-item" data-page="guide"><span class="ic">🛠️</span><span class="lbl">Error Rectification</span></button>
     <button class="nav-item" data-page="upload"><span class="ic">📤</span><span class="lbl">File Upload</span></button>
   </nav>
   <div class="sb-foot">
@@ -516,6 +547,54 @@ input[type=date]{padding:.42rem .65rem;border:1px solid var(--bd);border-radius:
         </details>
         <div class="sa-pager"><button class="btn sec" id="saPrev">‹</button><span id="saInfo"></span><button class="btn sec" id="saNext">›</button><button class="btn" id="saExport" style="margin-left:auto">Export Excel report</button></div>
         <div class="box"><div class="scroll sa-wrap" id="saTbl"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ ERROR RECTIFICATION ============ -->
+    <section class="page" id="pg-guide">
+      <div class="subtabs" id="guideTabs">
+        <button class="subtab on" data-tab="codes">Error Code Guide</button>
+        <button class="subtab" data-tab="scen">Common Scenarios</button>
+        <button class="subtab" data-tab="flow">Message Flow &amp; Field Rules</button>
+      </div>
+
+      <div class="subpane on" id="gtab-codes">
+        <div class="box">
+          <h3>How to resolve each SCMTR error <small id="gCount"></small></h3>
+          <div class="g-tools">
+            <select id="gType"></select>
+            <select id="gSeen"><option value="ALL">All codes</option><option value="SEEN">Seen in my report</option></select>
+            <input type="text" id="gQ" placeholder="Search code / description / fix" style="min-width:260px" />
+            <button class="btn sec" id="gToggle">Expand all</button>
+          </div>
+          <div class="g-miss" id="gMiss" style="display:none"></div>
+          <div id="gList"></div>
+          <div class="note">Descriptions come from the SCMTR Error Codes &amp; Descriptions list and the CIM-Custodian guide v1.5. The causes and resolution steps are practical guidance written for this tool, so for a case-specific rejection confirm with your Customs officer or the ICEGATE helpdesk.</div>
+        </div>
+      </div>
+
+      <div class="subpane" id="gtab-scen">
+        <div class="g-cards" id="gScen"></div>
+      </div>
+
+      <div class="subpane" id="gtab-flow">
+        <div class="box"><h3>Filing sequence <small>Custodian / ACU, export</small></h3>
+          <div class="g-flow">
+            <div class="st">SF<small>Stuffing report</small></div><span class="ar">→</span>
+            <div class="st">Officer approval<small>ACK 00, then approval ACK</small></div><span class="ar">→</span>
+            <div class="st">ASR<small>Container sent for ASR</small></div><span class="ar">→</span>
+            <div class="st">DP<small>Departure permission</small></div><span class="ar">→</span>
+            <div class="st">DT<small>Departure time</small></div><span class="ar">→</span>
+            <div class="st">AT<small>Arrival time</small></div>
+          </div>
+          <div class="note">SFCN (stuffing cancellation) can be filed while SF approval, ASR or DP is pending, or after DP is successful but DT is still pending. Each later step is rejected if the earlier one is not complete (for example CDB07 / CDB09 on ASR, CCB14 on DP, CIB01 on DT).</div>
+        </div>
+        <div class="box"><h3>Key field rules <small>From the CIM-Custodian message guide v1.5</small></h3>
+          <div class="scroll"><table><thead><tr><th>Field</th><th>Rule</th><th>Related error</th></tr></thead><tbody id="gRules"></tbody></table></div>
+        </div>
+        <div class="box"><h3>Acknowledgements &amp; file names</h3>
+          <div class="scroll"><table><thead><tr><th>File</th><th>Meaning</th><th>What to do</th></tr></thead><tbody id="gFiles"></tbody></table></div>
+        </div>
       </div>
     </section>
 
@@ -678,6 +757,7 @@ const PAGES={
   summary:{t:'Summary',s:'Location, message-type and CHA wise summary with filing details'},
   errors:{t:'Error Summary',s:'Error code × SB count report with drill-down and error code reference'},
   sfasr:{t:'SF / ASR Report',s:'Shipping Bill wise SF & ASR breakup, pending status, error codes, duplicate containers and remarks'},
+  guide:{t:'Error Rectification Steps',s:'Why each SCMTR error happens and how to resolve it, with common scenarios and field rules'},
   upload:{t:'File Upload',s:'Load SCMTR Status Report files for Chennai, Tuticorin & Vizag'}
 };
 
@@ -825,12 +905,171 @@ function go(p){
   $('pgTitle').textContent=PAGES[p].t;$('pgSub').textContent=PAGES[p].s;
   $('filterBar').classList.toggle('hide',p==='upload');
   $('filterBar').classList.toggle('sfasr',p==='sfasr');
+  $('filterBar').classList.toggle('guide',p==='guide');
   document.body.classList.remove('sb-open');
   window.scrollTo({top:0});
-  if(p!=='upload'&&ALL.length)render();
+  if(p==='guide'&&!ALL.length)renderGuide();else if(p!=='upload'&&ALL.length)render();
 }
 document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);});
+
+/* ================= ERROR RECTIFICATION GUIDE ================= */
+const GUIDE=[
+{t:['SF','SFCN','ASR','DP'],c:['M01','CCM02','CDM03','SDM04','CCM03','ITM05'],
+ why:"The same master, container, cargo, supporting-document or itinerary block appears more than once in the file, or the record was already received earlier.",
+ fix:["Open the JSON and look for a repeated containerID, cargo (PCIN / MCIN) or supporting-document block.","Remove the duplicates so there is one block per container / cargo.","Check the earlier filing for the same container first. If it was already accepted, do not resend.","Otherwise regenerate the file with a new Job No. and send it again."]},
+{t:['SF','SFCN','DP'],c:['M05'],why:"The master (declaration / location) block is missing or empty in the file.",fix:["Regenerate the file from the ICEGATE Excel / JSON utility or your CFS system.","Confirm the declaration, location, cargoContainer and cargoDetails blocks are all present.","Resend with a new Job No."]},
+{t:['ASR'],c:['M06'],why:"The master record is missing in the ASR file.",fix:["Regenerate the ASR file and check the declaration / location blocks are filled.","Resend with a new Job No."]},
+{t:['SF','SFCN','ASR','DP','DT','AT'],c:['HFB02'],
+ why:"The reportingEvent in the header is not valid for the message you are sending.",
+ fix:["Set reportingEvent to the message being filed: SF, ST, AT, DT or CC (SFCN for a cancellation).","Make sure it matches the event in the file name, for example F_CUCHE01_SF_..._DEC.json.","Do not send an AT / DT file with an SF event, or the reverse.","Resend with a new Job No."]},
+{t:['ASR'],c:['HFB13'],why:"The reporting event in the control (header) does not tally with the one in the manifest block.",fix:["Make the header reportingEvent and the manifest event the same value.","Regenerate and resend."]},
+{t:['DP'],c:['HFB10'],why:"The reporting event in the control (header) does not tally with the one in the manifest block.",fix:["Make the header reportingEvent and the manifest event the same value.","Regenerate and resend."]},
+{t:['SF','SFCN','ASR','DP','DT','AT'],c:['LCB03'],why:"The reporting party type is invalid. A custodian filing must use party type C.",fix:["Set reportingPartyType to C (Custodian). Use T only for a terminal operator and EXP only for an exporter, if that is what your registration allows.","Resend with a new Job No."]},
+{t:['SF','SFCN','DT','AT'],c:['LCB12'],why:"The party type is missing, null or not valid.",fix:["Fill reportingPartyType (C for Custodian).","Resend with a new Job No."]},
+{t:['SF','SFCN','DT','AT'],c:['LCB13'],why:"The party code is missing, null or not registered.",fix:["Fill reportingPartyCode with the Customs identification code registered for your custodian login.","Check there is no extra space or lower-case typo. The pattern is 10 letters / digits.","Resend with a new Job No."]},
+{t:['SF','DT','AT'],c:['LCB14'],why:"The authorised person PAN is invalid or the person is not registered with the custodian.",fix:["Check authorizedPersonPAN is in the PAN format AAAAA9999A.","Confirm that person is registered as an authorised person for your custodian code on ICEGATE.","If the registration changed recently, get it updated first, then resend."]},
+{t:['ASR','DP'],c:['LCB04'],why:"The person PAN in the file is invalid.",fix:["Correct authorizedPersonPAN (format AAAAA9999A) to the registered authorised person.","Resend with a new Job No."]},
+{t:['SF'],c:['CDB04'],why:"The MCIN / PCIN is missing for a cargo line.",fix:["Fill mcinPcin for every cargoDetails entry with the Customs-issued PCIN / MCIN.","Set documentType to PCIN or MCIN as appropriate.","Resend."]},
+{t:['SF','SFCN','ASR'],c:['CDB05'],why:"The PCIN is not valid. It may be mistyped, belong to another port, or be one that Customs does not recognise for this cargo.",fix:["Compare the PCIN in the file with the one Customs issued for the shipping bill or CIN.","Check for typos, spaces and the right document type (PCIN vs MCIN).","Check the document site is the correct Indian port code.","Correct the value and resend."]},
+{t:['SF'],c:['CDB06'],why:"The shipping bill is not yet at the stage where stuffing can be accepted.",fix:["Check the status of the shipping bill with the CHA or in ICEGATE. Gate-in / registration of goods and the required clearance must be complete.","If the SB is pending, wait for it to reach the ready status.","Once it is ready, resend the stuffing file. No change to the file is needed if the data was correct."]},
+{t:['ASR'],c:['CDB06'],why:"The PCIN in the ASR file is invalid.",fix:["Use the same PCIN that was accepted in the stuffing (SF) message.","Correct and resend."]},
+{t:['DP'],c:['CDB06'],why:"The CIN number in the DP message is not valid.",fix:["Take the CIN from the successful stuffing / ASR acknowledgement.","Correct the CIN and resend."]},
+{t:['SF'],c:['CDB07'],why:"A stripping (ST) message has not been received for this cargo, so it cannot be stuffed.",fix:["Send the ST message for the cargo first and wait for acceptance.","Then resend the SF message."]},
+{t:['ASR'],c:['CDB07'],why:"The shipping bill is not ready for ASR. The stuffing is usually not accepted and approved yet.",fix:["Check that the SF for every container of this SB is successful and the officer approval is done.","Wait for approval, or fix the failed SF first.","Then send the ASR."]},
+{t:['SF'],c:['CDB08'],why:"The packages you are stuffing are more than the packages declared in the shipping bill, counting what was already stuffed.",fix:["Add up the quantity across all containers (and earlier SFs) for this SB. It must not exceed the SB package count.","If an earlier SF was wrong, cancel it with SFCN and refile.","Correct the quantity and resend."]},
+{t:['ASR'],c:['CDB08'],why:"The reporting location does not tally with the location where the cargo is held.",fix:["Check reportingLocationCode against the custodian code where the cargo was gated in / stuffed.","Correct the location and resend."]},
+{t:['SF'],c:['CDB09'],why:"The cargo is not available at the reporting site for stuffing. The location code differs from where the cargo was gated in or registered.",fix:["Check reportingLocationCode is your 13-character custodian code, 10 characters plus a 3-digit site.","Confirm gate-in for the SB was done at the same site.","Correct the code and resend. If gate-in is missing or at another site, get it regularised first."]},
+{t:['ASR'],c:['CDB09'],why:"The CIN is not ready for ASR, usually because stuffing is not approved or not complete.",fix:["Check the SF status and officer approval for the container.","When it is approved, resend the ASR."]},
+{t:['SF'],c:['CDB10'],why:"The package range (packetsFrom to packetsTo) is invalid.",fix:["packetsFrom must not be more than packetsTo, and the range must be inside the SB quantity.","Ranges must not overlap those of other containers of the same SB.","Quantity should equal packetsTo minus packetsFrom plus 1. Correct and resend."]},
+{t:['ASR'],c:['CDB10'],why:"A container number in the ASR is not in the CIN.",fix:["Check the container number for typos against the stuffing message.","Remove containers that were never stuffed under this CIN, then resend."]},
+{t:['SF'],c:['CDB11'],why:"These packages were already stuffed, in this or another container.",fix:["Check the earlier SF for the same SB and package range.","If the earlier SF was correct, do not resend.","If it was wrong, cancel it with SFCN and refile the right one."]},
+{t:['ASR'],c:['CDB11'],why:"Fewer containers are declared in the ASR than were stuffed.",fix:["Include every container stuffed under the SB.","Resend the ASR with the complete list."]},
+{t:['DP'],c:['CDB11'],why:"Internal system error at Customs.",fix:["Wait a short time and resend once.","If it repeats, report it to the ICEGATE helpdesk with the file name and job number."]},
+{t:['ASR'],c:['CDB12'],why:"The document details (type, site, number or date) in the ASR are invalid.",fix:["Check documentType, documentSite, documentNo and documentDate against the shipping bill.","Date format is YYYYMMDD. Correct and resend."]},
+{t:['SF','SFCN'],c:['CCB15'],why:"Only one container is allowed per stuffing message.",fix:["Split the file so each container has its own SF (or SFCN) message and its own Job No.","Resend each one."]},
+{t:['SF'],c:['CDB15'],why:"The package numbers are not correct.",fix:["Check packetsFrom, packetsTo and quantity for consistency.","Correct and resend."]},
+{t:['SF'],c:['CDB16'],why:"The stuffing package details do not match the shipping bill package details (message text updated in guide v1.5).",fix:["Compare quantity, package type (P / LB / DB) and package UQC with the SB.","Check shipmentLoadStatus: F if all cargo is in this container, P if it is split.","Correct the differences and resend."]},
+{t:['SF'],c:['CCB16'],why:"The container is already stuffed.",fix:["Check whether an earlier SF for this container is accepted or pending.","If it is correct, do not resend. If it was wrong, cancel it with SFCN first, then refile."]},
+{t:['SF'],c:['CDB18','CDB19'],why:"The shipment type is not valid, or it is not the same for all records of the PCIN.",fix:["Use F (Full) only when all the SB cargo is in one container, P (Partial) when it is spread over several.","Use the same value for every container of that PCIN.","Correct and resend."]},
+{t:['SF'],c:['CDB20'],why:"The custodian code is not valid.",fix:["Check the custodian code (reportingLocationCode, 10 + 3 characters) is the one registered for your site.","Correct and resend. If the code looks right, ask Customs to check the registration."]},
+{t:['SFCN'],c:['CDB22'],why:"The stuffing message for this container has not been received.",fix:["Check the container has a successful SF. There is nothing to cancel otherwise.","Correct the container number or drop the SFCN."]},
+{t:['SFCN'],c:['CDB23','CDB25','LCB04','LCB12'],why:"The party code, authorised PAN, location code or party type in the SFCN is not valid.",fix:["Use the same party type, party code, PAN and location code that were used in the original SF.","Correct and resend."]},
+{t:['SFCN'],c:['CDB24'],why:"The container is not available at the reporting site for cancellation.",fix:["Use the same reporting location as the original SF.","Correct and resend."]},
+{t:['SFCN'],c:['CDB26','CDB27','CDB28'],why:"Cancellation is not allowed at the present stage (shipping bill / CIN not ready, or ASR not received for the SB).",fix:["Cancellation is allowed while SF approval, ASR or DP is pending, and when DP is done but DT is pending. Check where the container is.","If the stage allows it, resend. Otherwise handle the next step (for example DT) instead."]},
+{t:['SFCN'],c:['CDB29'],why:"The container number does not match the one given in the stuffing.",fix:["Take the container number exactly from the SF you want to cancel.","Resend."]},
+{t:['ASR'],c:['DCB14','LCB05'],why:"The reporting site or warehouse is not operational for ASR.",fix:["Check with Customs that your site is enabled for ASR.","Once enabled, resend."]},
+{t:['ASR'],c:['CDB05'],why:"Only one PCIN is allowed in an ASR message.",fix:["Send one ASR per PCIN / shipping bill.","Resend each separately."]},
+{t:['DP'],c:['CCB14'],why:"The container is not ready for DP. ASR is usually not accepted yet.",fix:["Check the SF and ASR are successful for the container.","Resend DP once ASR is approved."]},
+{t:['DP'],c:['CCB15'],why:"DP is already filed for this container.",fix:["Check the earlier DP acknowledgement. No resend is needed if it succeeded."]},
+{t:['DP'],c:['CCB16'],why:"The container type in DP is different from the one in the stuffing.",fix:["Use the same equipment type and size as in the SF.","If the SF was wrong, cancel and refile it, then send DP."]},
+{t:['DP'],c:['LCB05','LCB06','LCB07'],why:"The bond details, bond number or bond type are not valid.",fix:["Check the bond number and type against the bond registered with Customs.","Correct and resend."]},
+{t:['DP'],c:['LCB08','LCB09'],why:"The bond balance is not enough, or the bond amount could not be worked out.",fix:["Check the bond balance. Top up or replace the bond if it is short.","For LCB09 (internal error), resend once, then report it to the ICEGATE helpdesk if it continues."]},
+{t:['DP'],c:['CDB09'],why:"The cargo location in DP is invalid.",fix:["Use the same site as in the stuffing and ASR.","Correct and resend."]},
+{t:['DT','AT'],c:['CIB01'],why:"The DP message has not been received yet.",fix:["Complete DP for the container and wait for acceptance.","Then send DT / AT."]},
+{t:['DT','AT'],c:['CIB02'],why:"The DT / AT message was already received.",fix:["Check the earlier acknowledgement. No resend is needed if it was accepted."]},
+{t:['DT','AT'],c:['CIB03'],why:"The location code is not valid.",fix:["Use the registered 13-character custodian location code.","Correct and resend."]},
+{t:['DT','AT'],c:['TMB01','TMB02'],why:"The transport number or transport type differs from what was reported in DP.",fix:["Use the same truck / rail number and transport type as in DP.","If DP was wrong, correct it as Customs allows, then resend DT / AT."]},
+{t:['DT','AT'],c:['TMB03'],why:"A container is in DP but missing in this message.",fix:["Include every container that was in DP, or confirm with Customs for any that did not move.","Resend."]},
+{t:['DT','AT'],c:['CCB01'],why:"The message has an extra container that is not in DP.",fix:["Remove the extra container or file DP for it first.","Resend."]},
+{t:['SF','ASR','DP','DT','AT','SFCN'],c:['B01'],why:"This is the umbrella (declaration-level) rejection. The real reason is in the child codes returned with it.",fix:["Open the filing details and read the other error codes in the same ACK. They are listed with the B01.","Fix those codes using this guide.","Resend with a new Job No. once all child codes are fixed."]},
+{t:['SF'],c:['B99','CCB21','EX-1','B98'],d:"Not in the published error code list",why:"These codes are returned by Customs but are not in the published list. EX-1 usually points to a cargo or shipping-bill detail mismatch.",fix:["Read the full ACK_REMARK and response text for the message.","Compare the SB number, date, quantity and container details with the shipping bill.","If the reason is still unclear, send the job number and ACK to the ICEGATE helpdesk."]},
+{t:['SF','ASR'],c:['FLD_VAL'],why:"Field validation failed (HTTP 417). A mandatory field is missing or has the wrong format. The ACK_REMARK names the object.",fix:["Look at the object named in the remark (for example master or cargoContainer).","Check the mandatory fields for that message in the attribute table (see Message Flow & Field Rules).","Fix the patterns (dates YYYYMMDD, PAN, codes) and resend."]},
+{t:['SF','ASR'],c:['HDR_VAL'],why:"Header validation failed. The Control Number (Job No. / sequence number) has already been processed.",fix:["Use a new, unique 7-digit Job No. with the current Job Date (YYYYMMDD).","Never resend the same file with the same Job No. Resend the same data under a new number."]},
+{t:['SF','SFCN','DP','DT','AT'],c:['UNKNOWN'],d:"Not in published error code list",why:"The system rejected the file without returning a published error code.",fix:["Read ACK_REMARK and the full ACK text for the reason.","Check the earlier SF / SFCN status for the container and that the container, SB and location match the original filing.","If it is still unclear, send the job number and ACK to the ICEGATE helpdesk."]},
+{t:['SFCN'],c:['B99'],d:"Not in published error code list",why:"Customs returned B99 on the cancellation, which is not in the published list.",fix:["Check the container has an accepted SF at the same location and that it is at a stage where cancellation is allowed (SF approval, ASR or DP pending, or DT pending after DP).","Match the SB, container and party details with the original SF.","If it still fails, send the job number and ACK to the ICEGATE helpdesk."]},
+{t:['ASR'],c:['CN03','UNKNOWN'],d:"Not in published error code list",why:"The system rejected the file without a published code.",fix:["Read ACK_REMARK for the reason.","Check the SF / CIN status for the container.","If it is still unclear, contact the ICEGATE helpdesk with the job number."]},
+{t:['ALL'],c:['ERR100'],d:"Structural (schema) validation failure. The file was rejected before business checks",why:"The JSON does not match the schema. The SFL file names the field (pointer) and the rule broken: maxLength, minLength, pattern, type or required.",fix:["Open the SFL file and read the instance pointer and message. They show the exact field.","Fix the length, pattern, data type or missing property.","Make sure the file is digitally signed, then resend with a new Job No."]}
+];
+
+const GSCEN=[
+{h:"SF rejected with B01",s:"Declaration-level rejection",st:["Open the filing in Error Summary. B01 always comes with child codes such as CDB09, CDB20 or CDB08.","Fix the child codes using the Error Code Guide.","Resend the SF under a new Job No."]},
+{h:"Some containers of an SB succeeded, some failed",s:"SB is partly stuffed",st:["Use the SF / ASR Report. The success, in-process and fail counts show which containers need action.","Do not resend the successful containers.","Fix the error code of each failed container and resend only those.","Then send ASR for all stuffed containers."]},
+{h:"SF success but ASR not sent",s:"Remarks show ASR NOT SENT or SF partly success",st:["Check every container of the SB has an approved SF. If one is in process or failed, ASR will fail with CDB07 / CDB09.","Clear the pending or failed SF first.","Send the ASR with all stuffed containers (fewer containers gives CDB11)."]},
+{h:"ASR failed after SF success",s:"ASR-FAILED WITH ERROR",st:["Read the ASR error code: CDB07 / CDB09 point to stuffing not approved, CDB10 to a container not in the CIN, CDB11 to missing containers, CDB08 to a location mismatch.","Correct the file or wait for officer approval.","Resend the ASR."]},
+{h:"Filing stuck in pending validation or SUBMITTED",s:"No ACK received",st:["Check the file age in the Pending Ageing table on the dashboard.","If it is only a few minutes old, wait. Customs processes the queue in order.","If it stays pending for a long time, raise it with the ICEGATE helpdesk with the file name and job number. Do not resend the same Job No."]},
+{h:"Pending officer approval",s:"ACK 00, awaiting approval",st:["The file is accepted by the system. The Customs officer has to approve the stuffing.","Follow up with the Customs officer or the CHA for approval.","Do not resend. A duplicate will be rejected (CCB16)."]},
+{h:"Duplicate container entries",s:"Same container filed more than once",st:["Open the Duplicate Ctrs column in the SF / ASR Report. Rows with a failed status are marked red.","Keep the accepted filing. The failed duplicates need no further action as long as one is successful.","To avoid duplicates, check the status before resending a container."]},
+{h:"Header or field validation errors",s:"HDR_VAL, FLD_VAL, SFL / ERR100",st:["HDR_VAL: use a new unique Job No. and the current Job Date.","FLD_VAL: fill the mandatory field named in the remark.","ERR100 (SFL): read the pointer and message in the SFL file to find the field and the rule broken.","Resend after correction, signed digitally."]},
+{h:"Stuffing was wrong and has to be changed",s:"Use SFCN",st:["File an SFCN for the container (one container per message). It is allowed while SF approval, ASR or DP is pending, and after DP if DT is pending.","Wait for the SFCN acknowledgement and officer action.","File the corrected SF."]},
+{h:"DP rejected for bond",s:"LCB05 to LCB09",st:["Check bond number, type and details with the registered bond.","For LCB08, bond balance is short. Increase or replace the bond.","Resend DP."]},
+{h:"DT / AT rejected",s:"CIB01, TMB01 to TMB03, CCB01",st:["CIB01: DP is not done yet. Complete DP first.","TMB01 / TMB02: match the transport number and type with DP.","TMB03 / CCB01: the container list must be the same as in DP.","Resend."]}
+];
+
+const GRULES=[
+["Job No. / Job Date","Job No. is a unique 7-digit number per transmission. Job Date is YYYYMMDD.","HDR_VAL, FLD_VAL"],
+["Port of Reporting","Starts with IN followed by 8 letters / digits.","FLD_VAL, HFB02"],
+["Message Type","F (Fresh) or A (Amendment). Default F.","FLD_VAL"],
+["Reporting Event","SF, ST, AT, DT, CC (SFCN for cancellation).","HFB02, HFB10, HFB13"],
+["Reporting Party Type","EXP, C (Custodian) or T (Terminal Operator). Custodians use C.","LCB03, LCB12"],
+["Reporting Party Code","10-character alphanumeric Customs identification.","LCB13"],
+["Reporting Location Code","Custodian code: 10 characters followed by 3 digits.","CDB09, CDB20, CIB03"],
+["Authorised Person PAN","Format AAAAA9999A, and registered with the custodian.","LCB14, LCB04"],
+["One container per SF / SFCN","Each stuffing message carries one container.","CCB15"],
+["Equipment Type","CN (Container), B (Bonded truck), W (Wagon), TE, CH, DPL.","CCB16, FLD_VAL"],
+["Equipment Load Status","FCL, LCL or EMP.","FLD_VAL"],
+["Shipment Load Status","F if the whole SB is in this container, P if partial. Same for all records of a PCIN.","CDB18, CDB19"],
+["Package Type / UQC","P, LB or DB. UQC is PKG or KGS.","CDB16"],
+["Quantity, Packets From / To","From is not more than To, and the range is inside the SB quantity with no overlap.","CDB08, CDB10, CDB11, CDB15"],
+["Document Type","SB types (ESB, ZSB, MSB), BE types, MCIN or PCIN.","CDB04, CDB05, CDB12"],
+["Dates","Dates are YYYYMMDD. Event timestamps are YYYYMMDDThh:mm.","FLD_VAL, ERR100"]];
+const GFILES=[
+["F_CUCHE01_SF_ICEGATEID_JOB_DATE_DEC.json","Inbound declaration file (message type, message ID, event, sender, job, date).","Name must follow this pattern."],
+["..._SFL.json","Structural validation failure (NAK). The schema check failed, so business checks never ran.","Read the pointer and message, fix the field, resend."],
+["..._ACK.json","Business validation result. Positive ACK has the event number, date and MCIN / PCIN. Negative ACK has the error codes.","Use the codes with this guide."],
+["Approval ACK","Sent after the Customs officer approves an accepted SF.","Until it arrives, ASR will not go through."]];
+
+function guideRows(){
+  const out=[];
+  GUIDE.forEach(g=>g.t.forEach(t=>g.c.forEach(c=>{
+    const d=STD_DESC[t+'|'+c]||(ERRDB[t]&&ERRDB[t][c])||g.d;
+    if(!d)return;
+    out.push({t,c,d,why:g.why,fix:g.fix,key:t+'|'+c});
+  })));
+  return out;
+}
+let GROWS=null,GSEEN=new Map(),GOPEN=false;
+function renderGuide(){
+  if(!GROWS)GROWS=guideRows();
+  const sel=$('gType'),prev=sel.value||'ALL';
+  if(!sel.options.length)sel.innerHTML='<option value="ALL">All message types</option>'+CORE.map(t=>`<option value="${t}">${t}</option>`).join('');
+  sel.value=prev;
+  GSEEN=new Map();
+  let EAall=null;
+  if(ALL.length){
+    EAall=errAgg(BASE);
+    EAall.rows.forEach(r=>GSEEN.set(r.key,{n:r.total,sb:r.sbs.size}));
+  }
+  const seenOf=r=>{
+    if(r.t!=='ALL')return GSEEN.get(r.key)||null;
+    let n=0;GSEEN.forEach((v,k)=>{if(k.split('|')[1]===r.c)n+=v.n;});
+    return n?{n,sb:0}:null;
+  };
+  const known=new Set(GROWS.map(r=>r.key));
+  const miss=[];GSEEN.forEach((v,k)=>{if(!known.has(k)&&!GROWS.some(r=>r.t==='ALL'&&r.c===k.split('|')[1]))miss.push([k,v.n]);});
+  const mEl=$('gMiss');
+  if(miss.length){miss.sort((a,b)=>b[1]-a[1]);mEl.style.display='';mEl.innerHTML='Seen in your report but not in this guide yet: '+miss.slice(0,15).map(m=>`<span class="badge">${esc(m[0].replace('|',' · '))} (${fmt(m[1])})</span>`).join(' ')+'. Check Error Summary → Complete Error Code Reference for the official description.';}
+  else mEl.style.display='none';
+  const ty=$('gType').value,sn=$('gSeen').value,q=$('gQ').value.trim().toLowerCase();
+  let rows=GROWS.map(r=>({...r,seen:seenOf(r)}));
+  const total=rows.length;
+  rows=rows.filter(r=>(ty==='ALL'||r.t===ty||r.t==='ALL')&&(sn==='ALL'||r.seen)&&(!q||(r.t+' '+r.c+' '+r.d+' '+r.why+' '+r.fix.join(' ')).toLowerCase().includes(q)));
+  rows.sort((a,b)=>((b.seen?b.seen.n:0)-(a.seen?a.seen.n:0))||(CORE.indexOf(a.t)<0?9:CORE.indexOf(a.t))-(CORE.indexOf(b.t)<0?9:CORE.indexOf(b.t))||a.c.localeCompare(b.c));
+  $('gCount').textContent=`${fmt(rows.length)} of ${fmt(total)} codes shown`+(ALL.length?` · ${fmt(rows.filter(r=>r.seen).length)} seen in your report`:'');
+  $('gList').innerHTML=rows.length?rows.map(r=>`<details class="g-item${r.seen?' seen':''}"${GOPEN?' open':''}><summary><span class="badge mt">${esc(r.t)}</span><span class="badge ${r.seen?'b-R':''}">${esc(r.c)}</span><span class="g-d">${esc(r.d)}</span>${r.seen?`<span class="g-seen"><b>${fmt(r.seen.n)}</b> filings${r.seen.sb?` · ${fmt(r.seen.sb)} SBs`:''}</span>`:''}</summary><div class="g-body"><div><h4>Why it happens</h4><p>${esc(r.why)}</p></div><div><h4>How to resolve</h4><ol>${r.fix.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div></div></details>`).join(''):'<div class="g-miss">No codes match the current filters.</div>';
+  $('gScen').innerHTML=GSCEN.map(c=>`<div class="g-card"><h4>${esc(c.h)}</h4><div class="sym">${esc(c.s)}</div><ol>${c.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`).join('');
+  $('gRules').innerHTML=GRULES.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+  $('gFiles').innerHTML=GFILES.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+}
+$('gType').onchange=$('gSeen').onchange=()=>renderGuide();
+$('gQ').oninput=()=>renderGuide();
+$('gToggle').onclick=()=>{GOPEN=!GOPEN;$('gToggle').textContent=GOPEN?'Collapse all':'Expand all';document.querySelectorAll('#gList .g-item').forEach(d=>d.open=GOPEN);};
+$('guideTabs').onclick=e=>{
+  const b=e.target.closest('.subtab');if(!b)return;
+  document.querySelectorAll('#guideTabs .subtab').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('#pg-guide .subpane').forEach(x=>x.classList.toggle('on',x.id==='gtab-'+b.dataset.tab));
+};
+
 $('errTabs').onclick=e=>{
   const b=e.target.closest('.subtab');if(!b)return;
   ERRTAB=b.dataset.tab;
@@ -1001,6 +1240,7 @@ function render(){
   else if(PAGE==='summary')renderSummary();
   else if(PAGE==='errors')renderErrors(EA);
   else if(PAGE==='sfasr')renderSfAsr();
+  else if(PAGE==='guide')renderGuide();
 }
 
 /* ================= DASHBOARD ================= */
