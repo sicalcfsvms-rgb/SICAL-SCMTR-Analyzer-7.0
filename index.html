@@ -875,8 +875,8 @@ body.dash-dark .gt-toggle{background:rgba(255,255,255,.05);border-color:rgba(120
       <div class="f-view"><label>VIEW&nbsp;</label><span class="seg"><button id="vAll" class="on">All filings</button><button id="vLat">Latest status per container</button></span></div>
       <div class="f-type"><label>MESSAGE TYPE&nbsp;</label><select id="fType"></select></div>
       <div><label>CHA&nbsp;</label><select id="fCha" style="max-width:280px"></select></div>
-      <div class="f-date"><label>FROM DATE&nbsp;</label><input type="date" id="fFrom"></div>
-      <div class="f-date"><label>TO DATE&nbsp;</label><input type="date" id="fTo"></div>
+      <div class="f-date"><label>SB DATE FROM&nbsp;</label><input type="date" id="fFrom"></div>
+      <div class="f-date"><label>SB DATE TO&nbsp;</label><input type="date" id="fTo"></div>
       <div class="f-date"><span class="seg"><button type="button" id="dMonth">Latest month</button><button type="button" id="dAll">All dates</button></span></div>
       <button class="btn green" id="xl" style="margin-left:auto">⬇ Excel Report (.xlsx)</button>
     </div>
@@ -1597,6 +1597,7 @@ async function loadFiles(list,forced){
 }
 function rebuild(){
   RAW=orderedLocs().flatMap(l=>STORE.get(l).recs);
+  stampSbDates(RAW);
   applyDates();
   document.body.classList.toggle('has-data',RAW.length>0);
   renderUploadCards();renderSbLocs();
@@ -1655,13 +1656,27 @@ function initFilters(){
   refreshLocCounts();refreshChaDropdown();
 }
 
-/* ---- global From / To date filter (by file creation date) ---- */
+/* ---- global From / To date filter (by SHIPPING_BILL_DATE) ---- */
+/* parse SHIPPING_BILL_DATE; day/month order is detected per location file, day-first if unclear */
+function stampSbDates(recs){
+  const MON='JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC',mdy=new Map();
+  const num=v=>/^'?\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})(?!\d)/.exec(v);
+  recs.forEach(x=>{const m=num(x.sbDate);if(m&&+m[2]>12)mdy.set(x.loc,true);});
+  recs.forEach(x=>{
+    const v=x.sbDate;let y,mo,d,m;
+    if((m=/^'?\s*(\d{4})[\-\/]?(\d{2})[\-\/]?(\d{2})(?!\d)/.exec(v))){y=+m[1];mo=+m[2];d=+m[3];}
+    else if((m=/^'?\s*(\d{1,2})[\-\/ ]([A-Za-z]{3})[A-Za-z]*[\-\/ ,]+(\d{2,4})/.exec(v))){d=+m[1];mo=MON.indexOf(m[2].toUpperCase())/3+1;y=+m[3];}
+    else if((m=num(v))){const us=mdy.get(x.loc);d=+m[us?2:1];mo=+m[us?1:2];y=+m[3];}
+    if(y<100)y+=2000;
+    x.sbT=(y&&Number.isInteger(mo)&&mo>=1&&mo<=12&&d>=1&&d<=31)?new Date(y,mo-1,d).getTime():0;
+  });
+}
 function applyDates(){
   const f=$('fFrom').value,t=$('fTo').value;
   const lo=f?new Date(f+'T00:00:00').getTime():-Infinity;
   let hi=Infinity;
   if(t){const d=new Date(t+'T00:00:00');d.setDate(d.getDate()+1);hi=d.getTime();}
-  ALL=(f||t)?RAW.filter(x=>x.t&&x.t>=lo&&x.t<hi):RAW;
+  ALL=(f||t)?RAW.filter(x=>x.sbT&&x.sbT>=lo&&x.sbT<hi):RAW;
   LATEST=latestOf(ALL);
 }
 function refreshLocCounts(){
@@ -1678,14 +1693,14 @@ function onDates(){
 $('fFrom').onchange=$('fTo').onchange=onDates;
 $('dAll').onclick=()=>{$('fFrom').value='';$('fTo').value='';onDates();};
 $('dMonth').onclick=()=>{
-  const max=RAW.reduce((m,x)=>x.t>m?x.t:m,0);if(!max)return;
+  const max=RAW.reduce((m,x)=>x.sbT>m?x.sbT:m,0);if(!max)return;
   const d=new Date(max),p=n=>String(n).padStart(2,'0'),ym=d.getFullYear()+'-'+p(d.getMonth()+1);
   $('fFrom').value=ym+'-01';$('fTo').value=ym+'-'+p(d.getDate());onDates();
 };
 
 function getPeriodText(){
   const f=$('fFrom').value,t=$('fTo').value,dmy=v=>v.split('-').reverse().join('/');
-  if(f||t)return` | Period: ${f?dmy(f):'Start'} → ${t?dmy(t):'Latest'} (date filter)`;
+  if(f||t)return` | Period: ${f?dmy(f):'Start'} → ${t?dmy(t):'Latest'} (Shipping Bill date)`;
   const metas=(ST.loc==='ALL'?[...STORE.keys()]:[ST.loc]).map(l=>STORE.get(l)&&STORE.get(l).meta).filter(Boolean);
   const froms=metas.map(m=>m.from).filter(Boolean),tos=metas.map(m=>m.to).filter(Boolean);
   if(!froms.length)return'';
